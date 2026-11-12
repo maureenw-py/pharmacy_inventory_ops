@@ -1,0 +1,189 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Inventory</title>
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}" />
+  </head>
+  <body>
+    <div id="inventory-form">
+      <div id="form-header">
+        <h1>Inventory Form</h1>
+      </div>
+      <form id="form" action="/inventory" method="post" novalidate>
+        <div class="form-group">
+          <p>
+            <label for="name">Product Name: *</label>
+            <input
+              id="name"
+              name="name"
+              placeholder="e.g. Paracetamol"
+              required
+              aria-describedby="name-error"
+            />
+            <span
+              class="error-message"
+              id="name-error"
+              aria-live="polite"
+            ></span>
+          </p>
+        </div>
+
+        <div class="form-group">
+          <p>
+            <label for="dosage">Dosage: *</label>
+            <input
+              id="dosage"
+              name="dosage"
+              placeholder="e.g. 500mg"
+              aria-describedby="dosage-error"
+            />
+            <span
+              class="error-message"
+              id="dosage-error"
+              aria-live="polite"
+            ></span>
+          </p>
+        </div>
+
+        <div class="form-group">
+          <p>
+            <label for="NAFDAC">NAFDAC: *</label>
+            <input
+              id="NAFDAC"
+              name="NAFDAC"
+              placeholder="e.g. 04-0615"
+              pattern="([Aa]4|04|[Bb]4)-\d{4,6}[Ll]?"
+              required
+              aria-describedby="NAFDAC-error"
+            />
+            <span
+              class="error-message"
+              id="NAFDAC-error"
+              aria-live="polite"
+            ></span>
+          </p>
+        </div>
+
+        <div class="form-group">
+          <p>
+            <label for="category">Category: *</label>
+
+            <select name="category" id="category" required>
+              <option value="">Select a category</option>
+              <option value="Prescription">Prescription</option>
+              <option value="Over-The-Counter">Over-The-Counter</option>
+              <option value="Herbal & Traditional Remedies">
+                Herbal & Traditional Remedies
+              </option>
+              <option value="Vitamins & Supplements">
+                Vitamins & Supplements
+              </option>
+              <option value="Baby & Maternal Care">Baby & Maternal Care</option>
+              <option value="Personal Care & Toiletries">
+                Personal Care & Toiletries
+              </option>
+              <option value="Cardiovascular & Metabolic">
+                Cardiovascular & Metabolic
+              </option>
+              <option value="Medical Devices & First Aid">
+                Medical Devices & First Aid
+              </option>
+              <option value="Contraceptives & Family Planning">
+                Contraceptives & Family Planning
+              </option>
+              <option value="Cosmetics & Skincare">Cosmetics & Skincare</option>
+              <option value="Household & General">Household & General</option>
+              <option value="Test Kits">Test Kits</option>
+              <option value="Other">Other</option>
+            </select>
+          </p>
+        </div>
+
+        <div class="form-group">
+          <p>
+            <label for="quantity">Quantity: *</label>
+            <input
+              type="number"
+              id="quantity"
+              name="quantity"
+              placeholder="e.g. 20"
+              min="0"
+              max="1000"
+              required
+              aria-describedby="quantity-error"
+            />
+            <span
+              class="error-message"
+              id="quantity-error"
+              aria-live="polite"
+            ></span>
+          </p>
+        </div>
+
+        <div class="form-group">
+          <p>
+            <label for="unit_price">Unit Price: *</label>
+            <input
+              type="number"
+              id="unit_price"
+              name="unit_price"
+              placeholder="e.g. 2500"
+              step="1000"
+              min="0"
+              required
+              aria-describedby="unit_price-error"
+            />
+            <span
+              class="error-message"
+              id="unit_price-error"
+              aria-live="polite"
+            ></span>
+          </p>
+        </div>
+
+        <p>
+          <label for="expiry_date">Expiry Date: *</label>
+          <input
+            type="date"
+            id="expiry_date"
+            name="expiry_date"
+            placeholder="e.g. 25/12/2034"
+            required
+            aria-describedby="expiry_date-error"
+          />
+          <span
+            class="error-message"
+            id="expiry_date-error"
+            aria-live="polite"
+          ></span>
+        </p>
+
+        <div id="form-message" aria-live="polite"></div>
+
+        <p class="button">
+          <button type="submit" id="submitBtn">Add Item</button>
+        </p>
+      </form>
+    </div>
+    <div id="inventory-table">
+      <table>
+        <thead>
+          <tr>
+            <th>Product Name</th>
+            <th>Dosage</th>
+            <th>NAFDAC</th>
+            <th>Category</th>
+            <th>Quantity</th>
+            <th>Unit Price</th>
+            <th>Expiry Date</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <script src="{% static 'inventory/js/inventory.js' %}"></script>
+  </body>
+</html>

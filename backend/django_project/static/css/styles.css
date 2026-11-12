@@ -1,0 +1,458 @@
+:root {
+  --primary: #71d4d9;
+  --primary-dark: #66c6cb;
+  --surface: #f4fafa;
+  --surface-blue: #f7feffb4;
+  --border: #c9d1e0;
+  --text: #1f2937;
+  --muted: #4b5563;
+  --red: #e6a3a0;
+  --dark-red: #cb8783;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  color: var(--text);
+  background-image: url("../images/background.jpeg");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 0.75em;
+  margin: 0;
+  padding: 0.75em;
+}
+
+/* INVENTORY FORM PAGE */
+
+#inventory-form {
+  background-color: var(--surface);
+  width: 100%;
+  max-width: 900px;
+  display: flex;
+  flex-direction: column;
+  border-radius: 1em;
+  overflow: hidden;
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.3);
+}
+
+#form-header {
+  text-align: center;
+}
+
+#form-header h1 {
+  color: #ffffff;
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+form {
+  padding: 1em 1.5em 1.2em;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 0.7em 1em;
+}
+
+form p,
+p + p {
+  margin: 0;
+}
+
+form p:nth-child(1),
+form p:nth-child(4),
+.button {
+  grid-column: 1 / -1;
+}
+
+label {
+  display: block;
+  margin-bottom: 0.25em;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-align: left;
+}
+
+input,
+select,
+textarea {
+  font: inherit;
+  font-size: 0.95rem;
+  width: 100%;
+  padding: 0.5em 0.7em;
+  color: var(--text);
+  background-color: #f9fafc;
+  border: 1px solid var(--border);
+  border-radius: 0.5em;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease,
+    background-color 0.2s ease;
+}
+
+select {
+  cursor: pointer;
+}
+
+input:hover,
+select:hover,
+textarea:hover {
+  border-color: #9aa8c7;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  background-color: #ffffff;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(46, 83, 157, 0.2);
+}
+
+textarea {
+  vertical-align: top;
+  height: 5em;
+  resize: vertical;
+}
+
+.button {
+  padding-left: 0;
+  margin-top: 0.4em;
+}
+
+button {
+  width: 100%;
+  margin-left: 0;
+  padding: 0.7em 1em;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #ffffff;
+  background-color: var(--primary);
+  border: none;
+  border-radius: 0.5em;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.1s ease,
+    box-shadow 0.2s ease;
+}
+
+button:hover {
+  background-color: var(--primary-dark);
+  box-shadow: 0 6px 16px rgba(46, 83, 157, 0.35);
+}
+
+button:active {
+  transform: translateY(1px);
+}
+
+button:focus-visible {
+  outline: 3px solid rgba(46, 83, 157, 0.4);
+  outline-offset: 2px;
+}
+
+#inventory-table {
+  background-color: var(--surface);
+  width: 100%;
+  max-width: 900px;
+  max-height: 32vh;
+  min-height: 6em;
+  border-radius: 1em;
+  overflow: auto;
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.3);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--primary);
+  color: #ffffff;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-align: left;
+  padding: 0.7em 1em;
+  white-space: nowrap;
+}
+
+td {
+  padding: 0.6em 1em;
+  color: var(--text);
+  border-bottom: 1px solid var(--border);
+}
+
+tbody tr:nth-child(even) {
+  background-color: #f9fafc;
+}
+
+tbody tr:hover {
+  background-color: #eef2fa;
+}
+
+tbody tr:last-child td {
+  border-bottom: none;
+}
+
+td:nth-child(5),
+td:nth-child(6),
+th:nth-child(5),
+th:nth-child(6) {
+  text-align: right;
+}
+
+@media (max-width: 700px) {
+  form {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  body {
+    justify-content: flex-start;
+  }
+
+  form {
+    grid-template-columns: 1fr;
+    gap: 0.6em;
+    padding: 0.9em 1.1em 1.1em;
+  }
+
+  form p:nth-child(n) {
+    grid-column: auto;
+  }
+
+  #form-header h1 {
+    font-size: 1.35rem;
+  }
+
+  #inventory-table {
+    max-height: 40vh;
+  }
+
+  table {
+    font-size: 0.8rem;
+  }
+
+  th,
+  td {
+    padding: 0.6em 0.7em;
+  }
+}
+
+/* REGISTRATION PAGE */
+
+.error-message {
+  display: none;
+  color: #dc3545;
+  font-size: 0.875rem;
+  margin-top: 0.25rem;
+}
+
+.success-message {
+  color: #1e4d2b;
+  font-size: 0.875rem;
+  margin-top: 0.25rem;
+}
+
+.form-group.has-error .error-message {
+  display: block;
+}
+
+.form-group.has-error input {
+  border-color: #dc3545;
+  background-color: #fff8f8;
+}
+
+#togglePassword {
+  margin-left: -30px;
+  cursor: pointer;
+}
+
+main {
+  width: 100%;
+  max-width: 480px;
+}
+
+main form {
+  background-color: var(--surface-blue);
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  border-radius: 1em;
+  overflow: hidden;
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.3);
+}
+
+main form h2 {
+  margin: 0;
+  padding: 0.7em 1em;
+  font-size: 2rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-align: center;
+}
+
+fieldset {
+  border: none;
+  margin: 0;
+  padding: 1.2em 1.5em 1.4em;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9em;
+}
+
+.form-group {
+  position: relative;
+}
+
+.form-group input {
+  display: block;
+}
+
+#password,
+#password2 {
+  padding-right: 2.4em;
+}
+
+#togglePassword {
+  position: absolute;
+  right: 0.8em;
+  top: 2.1em;
+  margin-left: 0;
+  color: var(--muted);
+}
+
+#togglePassword:hover {
+  color: var(--text);
+}
+
+#bottom-link {
+  align-self: center;
+  margin-bottom: 1rem;
+  font-size: smaller;
+}
+
+#login-link {
+  align-self: center;
+  margin-bottom: 1rem;
+  font-size: smaller;
+}
+
+.form-group.has-error input:focus {
+  box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.2);
+}
+
+#form-message {
+  font-size: 0.9rem;
+  text-align: center;
+  color: var(--muted);
+}
+
+#form-message:empty {
+  display: none;
+}
+
+#submitBtn {
+  margin-top: 0.4em;
+}
+
+@media (max-width: 560px) {
+  main {
+    max-width: 100%;
+  }
+
+  fieldset {
+    padding: 1em 1.1em 1.2em;
+  }
+}
+
+/* Verify Email Page
+OTP input styling mostly */
+
+.container header {
+  height: 65px;
+  width: 65px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 2.5rem;
+  border-radius: 50%;
+  align-self: center;
+  margin-top: 1rem;
+}
+
+.page-text {
+  margin-left: 1rem;
+}
+
+#links-container {
+  display: flex;
+  justify-content: space-between;
+}
+
+.link {
+  color: var(--primary);
+  text-decoration: underline;
+}
+
+.blue {
+  color: var(--primary);
+}
+
+.link:hover {
+  color: var(--primary-dark);
+}
+
+.input-field {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  column-gap: 10px;
+}
+
+.input-field input {
+  height: 45px;
+  width: 42px;
+  border-radius: 6px;
+  outline: none;
+  font-size: 1.125rem;
+  text-align: center;
+  border: 1px solid #ddd;
+}
+
+.input-field input:focus {
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.1);
+}
+
+.input-field input::-webkit-inner-spin-button,
+.input-field input::-webkit-outer-spin-button {
+  display: none;
+}
+
+/* Change Email */
+.two-buttons {
+  display: flex;
+  justify-content: space-around;
+  gap: 1rem;
+}
+
+#cancel-btn {
+  background-color: var(--surface-blue);
+  color: var(--primary);
+  border: 5px, var(--primary);
+}

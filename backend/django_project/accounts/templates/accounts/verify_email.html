@@ -1,0 +1,107 @@
+{% load static %} {% csrf_token %}
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Verify Your Email</title>
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}" />
+    <link
+      href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <main>
+      <div class="container">
+        <form id="form" method="post" action="/verify-email/" novalidate>
+          <header>
+            <i class="bx bxs-check-shield"></i>
+          </header>
+
+          <h2>Verify Your Email</h2>
+          <div class="page-text">
+            <p>
+              A verification code has been sent to
+              <strong id="user-email"></strong>.
+            </p>
+            <br />
+            <p>
+              Please check your inbox and enter the verification code below to
+              verify your email address.
+              <span id="timer-sentence">The code will expire in</span>
+              <strong id="timer">10:00</strong>.
+            </p>
+          </div>
+
+          <fieldset id="fieldset">
+            <div class="form-group">
+              <div class="input-field">
+                <input
+                  type="text"
+                  inputmode="numeric"
+                  id="otp"
+                  class="otp-input"
+                  name="otp"
+                  required
+                  autocomplete="one-time-code"
+                  aria-describedby="otp-error"
+                />
+                <input
+                  class="otp-input"
+                  type="text"
+                  inputmode="numeric"
+                  disabled
+                />
+                <input
+                  class="otp-input"
+                  type="text"
+                  inputmode="numeric"
+                  disabled
+                />
+                <input
+                  class="otp-input"
+                  type="text"
+                  inputmode="numeric"
+                  disabled
+                />
+                <input
+                  class="otp-input"
+                  type="text"
+                  inputmode="numeric"
+                  disabled
+                />
+                <input
+                  class="otp-input"
+                  type="text"
+                  inputmode="numeric"
+                  disabled
+                />
+              </div>
+              <span
+                id="otp-error"
+                class="error-message"
+                aria-live="polite"
+              ></span>
+              <span
+                id="otp-success"
+                class="success-message"
+                aria-live="polite"
+              ></span>
+            </div>
+            <button id="submit-btn" type="submit">Verify Email</button>
+            <div id="links-container">
+              <p>
+                <span id="resend-otp" class="link">Resend code</span>
+                <span id="resend-sentence" class="blue">in </span
+                ><span id="resend-timer" class="blue">1:00</span>
+              </p>
+              <p id="change-email" class="link">Change email</p>
+            </div>
+          </fieldset>
+        </form>
+      </div>
+    </main>
+    <script src="{% static 'accounts/js/verify_email.js' %}"></script>
+  </body>
+</html>
