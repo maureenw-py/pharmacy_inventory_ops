@@ -1,6 +1,5 @@
 from rest_framework.response import Response
 from rest_framework import status
-from rest_framework.views import APIView
 from rest_framework.generics import GenericAPIView
 
 from .serializers import *
@@ -10,39 +9,18 @@ import secrets
 from accounts.emails import Util
 from drf_spectacular.utils import extend_schema
 from rest_framework.exceptions import Throttled
+import math
 
 from django.shortcuts import render
 from rest_framework.permissions import IsAuthenticated
 from datetime import timedelta
 from django.core.signing import TimestampSigner
 from django.contrib.auth.tokens import PasswordResetTokenGenerator
-from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
+from django.utils.http import urlsafe_base64_encode
 from django.utils.encoding import force_bytes, force_str
-from django.views.decorators.cache import never_cache
 
-
-def register(request):
-    return render(request, "accounts/register.html")
-
-
-def verify_email(request):
-    return render(request, "accounts/verify_email.html")
-
-
-def change_email(request):
-    return render(request, "accounts/change_email.html")
-
-
-def login(request):
-    return render(request, "accounts/login.html")
-
-
-def forgot_password(request):
-    return render(request, "accounts/forgot_password.html")
-
-@never_cache
-def reset_password(request, uid, token):
-    return render(request, "accounts/reset_password.html", context={"uid": uid, "token": token})
+from django.http import JsonResponse
+from django.views.decorators.csrf import ensure_csrf_cookie
 
 
 def send_otp(user):
@@ -53,7 +31,6 @@ def send_otp(user):
 
     content = render_to_string("emails/otp_email.txt", context={"otp": user.otp})
     return Util.send_email(subject="User OTP.", content=content, to_email=user.email)
-
 
 class ResetLinkTokenGenerator(PasswordResetTokenGenerator):
     key_salt = "reset_password"
@@ -73,7 +50,7 @@ reset_link_token = ResetLinkTokenGenerator()
 def send_reset_link(user):
     uid = urlsafe_base64_encode(force_bytes(user.pk))
     token = reset_link_token.make_token(user)
-    link = f"{settings.FRONTEND_URL}/reset-password/{uid}/{token}"
+    link = f"{settings.FRONTEND_URL}/reset-password?uid={uid}&token={token}"
 
     content = render_to_string("emails/reset_password_email.txt", context={"link": link})
     return Util.send_email(subject="Reset Password", content=content, to_email=user.email)
@@ -83,23 +60,30 @@ def let_otp_cooldown(user):
     if user.otp_created_at is None:
         return 
     
-    if not (user.otp_created_at + timedelta(minutes=1) < timezone.now()):
-        raise Throttled(wait=60, detail="It has not been up to a minute since the last request.")
+    time_left = ((user.otp_created_at + timedelta(minutes=1)) - timezone.now()).total_seconds()
+    if time_left > 0:
+        raise Throttled(wait=math.ceil(time_left), detail="It has not been up to a minute since the last request.")
     
 
-class UserRegistrationView(APIView):
+@ensure_csrf_cookie
+def get_csrf_token(request):
+    response = JsonResponse({"message": "CSRF cookie set"})
+    response["Access-Control-Allow-Credentials"] = "true"
+    response["Access-Control-Allow-Origin"] = settings.FRONTEND_URL
+    return response
 
-    @extend_schema(request=UserRegistrationSerializer)
+class UserRegistrationView(GenericAPIView):
+    serializer_class = UserRegistrationSerializer
+
     def post(self, request):
-        serializer = UserRegistrationSerializer(data=request.data)
+        serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
 
-        id = str(user.id)
-        signer = TimestampSigner(salt="email-verification")
-        value = signer.sign(id)
-
         if send_otp(user):
+            id = str(user.id)
+            signer = TimestampSigner(salt="email-verification")
+            value = signer.sign(id)
             return Response(
                 {"status": "success", "token": value, "message": "User registered successfully"},
                 status=status.HTTP_201_CREATED,
@@ -107,16 +91,16 @@ class UserRegistrationView(APIView):
     
 
         return Response(
-            {"message": "Failure sending email", "token": value},
+            {"message": "Failure sending email"},
             status=status.HTTP_500_INTERNAL_SERVER_ERROR,
         )
 
 
 class VerifyEmailView(GenericAPIView):
+    serializer_class = VerifyEmailSerializer
 
-    @extend_schema(request=VerifyEmailSerializer)
     def post(self, request):
-        serializer = VerifyEmailSerializer(data=request.data)
+        serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(
@@ -133,9 +117,10 @@ class ChangeEmailView(GenericAPIView):
     def post(self, request):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        user = serializer.save()
+        user = serializer.validated_data["user"]
         let_otp_cooldown(user)
-        
+
+        user = serializer.save()
         if send_otp(user):
             return Response(
                 {"status": "success", "message": "User email updated successfully and new OTP sent"},
@@ -171,15 +156,26 @@ class ResendOTPView(GenericAPIView):
 
 
 class UserLoginView(GenericAPIView):
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'low_usage'
+    serializer_class = UserLoginSerializer
 
-    @extend_schema(request=UserLoginSerializer)
     def post(self, request):
-        serializer = UserLoginSerializer(data=request.data, context={"request": request})
+        serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
 
-class UserProfileView(APIView):
+class UserNameView(GenericAPIView):
+    permission_classes = [IsAuthenticated]
+    serializer_class = UserNameSerializer
+
+    def get(self, request):
+        serializer = self.get_serializer(request.user)
+        return Response(serializer.data)
+    
+
+class UserProfileView(GenericAPIView):
     permission_classes = [IsAuthenticated]
 
     @extend_schema(responses=UserProfileSerializer)
@@ -200,11 +196,10 @@ class UserChangePasswordView(GenericAPIView):
 
 
 class ForgotPasswordView(GenericAPIView):
+    serializer_class = ForgotPasswordSerializer
 
-    @extend_schema(request=ForgotPasswordSerializer)
     def post(self, request):
-        serializer = ForgotPasswordSerializer(data=request.data)
-
+        serializer = self.get_serializer(data=request.data)
         if serializer.is_valid(raise_exception=False):
 
             user = serializer.validated_data["user"]
@@ -221,10 +216,10 @@ class ForgotPasswordView(GenericAPIView):
 class ResetPasswordView(GenericAPIView):
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = 'low_usage'
+    serializer_class = ResetPasswordSerializer
 
-    @extend_schema(request=ResetPasswordSerializer)
     def post(self, request):
-        serializer = ResetPasswordSerializer(data=request.data)
+        serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response({"status": "success", "message": "Password reset successfully."}, status=status.HTTP_200_OK)
@@ -233,21 +228,20 @@ class ResetPasswordView(GenericAPIView):
 class ValidateResetTokenView(GenericAPIView):
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = 'low_usage'
+    serializer_class = ValidateResetTokenSerializer
 
-    @extend_schema(request=ValidateResetTokenSerializer)
     def post(self, request):
-        serializer = ValidateResetTokenSerializer(data=request.data)
+        serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         return Response({"status": "success", "message": "Data validated successfully."}, status=status.HTTP_200_OK)
 
 
-
 class UserLogoutView(GenericAPIView):
     permission_classes = [IsAuthenticated]
+    serializer_class = UserLogoutSerializer
 
-    @extend_schema(request=UserLogoutSerializer)
     def post(self, request):
-        serializer = UserLogoutSerializer(data=request.data)
+        serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(status=status.HTTP_204_NO_CONTENT)

@@ -1,11 +1,6 @@
 from django.urls import path
-from . import views
-
+from .views import InventoryListView
 
 urlpatterns = [
-    path("inventory-form/", views.inventory_form, name="inventory-form"),
-    path('health/', views.health, name='health'),
-    path('ping/', views.ping, name='ping'),
-    path('version/', views.version, name='version'),
-    path('inventory/', views.inventory, name='inventory')
+    path("list/", InventoryListView.as_view(), name="inventory-list"),
 ]

@@ -49,10 +49,10 @@ def _check_password(password, password2, old_password=None, user=None, new_passw
         if password == old_password:
             raise serializers.ValidationError({"message": "New password must be different from the old password."})
 
-        if not user.check_password(old_password):
+        if user is None or not user.check_password(old_password):
             raise serializers.ValidationError({"message": "Old password is incorrect."})
 
-    if new_password is not None:
+    if new_password is not None and user is not None:
         if user.check_password(new_password):
             raise serializers.ValidationError({"message": "New password cannot be the old password."})
 
@@ -90,7 +90,7 @@ def deny_verified(user, auth):
 
 def validate_otp(user, attrs):
 
-    if user.otp != attrs["otp"]:
+    if not user.otp or not user.otp_created_at or user.otp != attrs["otp"]:
         raise serializers.ValidationError({"message": "Invalid OTP."})
 
     if user.otp_created_at + timedelta(minutes=10) < timezone.now():
@@ -136,9 +136,6 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
     def validate(self, attrs):
         password = attrs.get('password')
         password2 = attrs.get('password2')
-
-        if password != password2:
-            raise serializers.ValidationError({"message": "Passwords don't match"})
 
         _check_password(password, password2, old_password=None, user=None, new_password=None)
 
@@ -231,6 +228,12 @@ class UserLoginSerializer(serializers.Serializer):
         attrs['user'] = user
         return attrs
 
+class UserNameSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = ['name']
+        read_only_fields = fields
+
 
 class UserProfileSerializer(serializers.ModelSerializer):
     class Meta:
@@ -321,3 +324,4 @@ class ValidateResetTokenSerializer(serializers.Serializer):
         deny_unverified(user, auth)
         attrs["user"] = user
         return attrs
+

@@ -25,7 +25,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-cx$rfrihpffs$lc@a*st=m3#=*kd95+9+b@^0))8*f&87iv#ti'
+SECRET_KEY = os.environ.get("SECRET_KEY")
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
@@ -49,7 +49,8 @@ INSTALLED_APPS = [
     'rest_framework_simplejwt',
     "accounts",
     "rest_framework_simplejwt.token_blacklist",
-    "core"
+    "core",
+    "sales"
 ]
 
 MIDDLEWARE = [
@@ -64,6 +65,7 @@ MIDDLEWARE = [
 ]
 
 SECURE_REFERRER_POLICY = "no-referrer"
+
 
 ROOT_URLCONF = 'app.urls'
 
@@ -124,11 +126,7 @@ AUTH_PASSWORD_VALIDATORS = [
 
 LANGUAGE_CODE = 'en-us'
 
-TIME_ZONE = 'UTC'
-
 USE_I18N = True
-
-USE_TZ = True
 
 
 # Static files (CSS, JavaScript, Images)
@@ -154,8 +152,12 @@ REST_FRAMEWORK = {
 }
 
 CORS_ALLOWED_ORIGINS = [
-    "http://127.0.0.1:5500"
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "http://localhost:5173"
 ]
+
+CORS_ALLOW_CREDENTIALS = True
 
 AUTH_USER_MODEL = 'accounts.User'
 
@@ -174,8 +176,8 @@ EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 
 STATICFILES_DIRS = [BASE_DIR / "static"]
 
-CSRF_USE_SESSIONS = True
-CSRF_COOKIE_HTTPONLY = True
+CSRF_USE_SESSIONS = False
+CSRF_COOKIE_HTTPONLY = False
 
 LOGGING = {
     "version": 1,
@@ -198,6 +200,9 @@ LOGGING = {
     "root": {"handlers": ["console", "file"], "level": "INFO"},
 }
 
-FRONTEND_URL = "http://127.0.0.1:8000/api/accounts/pages"
+TIME_ZONE = "Africa/Lagos"
+USE_TZ = True
+
+FRONTEND_URL = "http://localhost:5173"
 
 

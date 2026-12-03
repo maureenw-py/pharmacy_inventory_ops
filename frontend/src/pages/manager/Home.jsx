@@ -1,157 +1,377 @@
-import { useRef, useState } from "react";
 import {
-  Pill,
-  Package,
-  Tag,
-  Users,
-  BarChart3,
-  LogOut,
-  Wallet,
+  useRef,
+  useState,
+  useCallback,
+  createContext,
+  useContext,
+  useEffect,
+} from "react";
+
+import AxiosInstance from "../../api/api";
+import { API_URLS, ROUTES } from "../../config/urls";
+import { Link } from "react-router-dom";
+
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  CartesianGrid,
+  ResponsiveContainer,
+} from "recharts";
+
+import {
+  Banknote,
   AlertTriangle,
   Clock,
   ChevronDown,
   TrendingUp,
   ClipboardList,
-  ClipboardClock,
+  ClockAlert,
 } from "lucide-react";
 
-const NAV_LINKS = [
-  { label: "Inventory", icon: Package, to: "REACT ROUTE" },
-  { label: "Pricing", icon: Tag, to: "REACT ROUTE" },
-  { label: "Staff", icon: Users, to: "REACT ROUTE" },
-  { label: "Reports", icon: BarChart3, to: "REACT ROUTE" },
-];
+import Button from "../../components/Button";
+import Header from "../../components/Header";
+import Sidebar from "../../components/Sidebar";
+import Title from "../../components/Title";
+
+import {
+  FOCUS_RING,
+  FOCUS_RING_LIGHT,
+  FOCUS_RING_INSET,
+  BTN_RESET,
+  BTN_BASE,
+  BTN_VARIANTS,
+  STAT_CARD,
+} from "../../config/styles";
 
 const RANGES = ["Daily", "Weekly", "Monthly"];
 
-const FOCUS_RING =
-  "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#1d4ed8]";
-const FOCUS_RING_LIGHT =
-  "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white";
-const FOCUS_RING_INSET =
-  "focus-visible:outline-3 focus-visible:-outline-offset-5 focus-visible:outline-[#1d4ed8]";
-
-const BTN_RESET =
-  "tracking-normal transition-none hover:shadow-none active:transform-none";
-
-const BTN_BASE = `inline-flex w-auto min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border-2 px-5 py-2 font-semibold ${BTN_RESET} ${FOCUS_RING}`;
-
-const BTN_VARIANTS = {
-  solid:
-    "border-[#0f766e] bg-[#0f766e] text-white hover:border-[#0b5f58] hover:bg-[#0b5f58]",
-  outline:
-    "border-[#0f766e] bg-white text-[#0f766e] hover:border-[#0b5f58] hover:bg-[#e6f4f2] hover:text-[#0b5f58]",
+const CARD_TARGETS = {
+  lowStock: "restock",
+  exp_soon: "exp_soon",
+  expired: "expired",
 };
+
+const naira = new Intl.NumberFormat("en-NG", {
+  style: "currency",
+  currency: "NGN",
+  minimumFractionDigits: 0,
+});
+
+const compactNumber = new Intl.NumberFormat("en-NG", {
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
+
+const formatNaira = (value) => naira.format(Number(value));
+
+const pluralDays = (n) => `${n} ${n === 1 ? "day" : "days"}`;
+
+const expiredLabel = (daysLeft) =>
+  daysLeft === 0
+    ? "Expired today"
+    : `Expired ${pluralDays(Math.abs(daysLeft))} ago`;
+
+const expSoonLabel = (daysLeft) => `${pluralDays(daysLeft)} left`;
+
+const formatDateTick = (iso, range) =>
+  new Date(`${iso}T00:00:00`).toLocaleDateString(
+    "en-GB",
+    range === "Monthly"
+      ? { month: "short", year: "2-digit" }
+      : { day: "numeric", month: "short" }
+  );
 
 const CARD_ICON_STYLES = {
   revenue: "bg-[#ccfbf1] text-[#0b5f58]",
   lowStock: "bg-[#ffedd5] text-[#9a3412]",
-  expiring: "bg-[#fef9c3] text-[#854d0e]",
+  exp_soon: "bg-[#fef9c3] text-[#854d0e]",
+  expired: "bg-[#fee2e2] text-[#991b1b]",
 };
 
-const PLACEHOLDER_CLASS =
-  "grid min-h-40 place-items-center rounded-lg border-2 border-dashed border-[#5b7a7e] p-4 font-bold tracking-[0.1em] text-[#41585c]";
+const SHIMMER =
+  "relative overflow-hidden bg-[#E5E7EB] before:absolute before:inset-0 before:-translate-x-full before:animate-[shimmer_1.5s_infinite] before:bg-gradient-to-r before:from-transparent before:via-white/60 before:to-transparent motion-reduce:before:animate-none";
 
-function Button({ variant = "solid", className = "", children, ...props }) {
+const ClearedContext = createContext(null);
+
+function useCleared() {
+  return useContext(ClearedContext);
+}
+
+function LinkButton({
+  to,
+  variant = "solid",
+  className = "",
+  children,
+  ...props
+}) {
   return (
-    <button
-      type="button"
+    <Link
+      to={to}
       className={`${BTN_BASE} ${BTN_VARIANTS[variant]} ${className}`}
       {...props}
     >
       {children}
-    </button>
+    </Link>
   );
 }
 
-function Header({ user }) {
-  return (
-    <header className="col-span-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b-2 border-[#c5d6d8] bg-white px-6 py-3">
-      <div className="flex items-center gap-2 text-[1.125rem] font-bold text-[#0f766e]">
-        <Pill aria-hidden="true" focusable="false" size={28} />
-        <span>Pharmacy Inventory</span>
-      </div>
-      <div className="flex flex-wrap items-center gap-3">
-        <span className="font-semibold">{user.name}</span>
-        <span className="rounded-full border border-[#0f766e] bg-[#d5f0ed] px-3 py-0.5 text-[0.875rem] font-bold text-[#0b3c41]">
-          {user.role}
-        </span>
-        <Button variant="outline">
-          <LogOut aria-hidden="true" focusable="false" size={18} />
-          Log out
-        </Button>
-      </div>
-    </header>
-  );
-}
-
-function Sidebar() {
-  return (
-    <aside className="bg-[#0b3c41] px-3 py-4">
-      <nav aria-label="Main navigation">
-        <ul className="m-0 grid list-none gap-1 p-0">
-          {NAV_LINKS.map(({ label, icon: Icon, to }) => (
-            <li key={label}>
-              <a
-                href="#"
-                onClick={(e) => e.preventDefault()}
-                className={`flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 font-semibold text-white no-underline hover:bg-[#14575e] ${FOCUS_RING_LIGHT}`}
-              >
-                <Icon aria-hidden="true" focusable="false" size={20} />
-                <span>{label}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </nav>
-    </aside>
-  );
-}
-
-function SummaryBar({ summary }) {
-  const cards = [
-    {
-      key: "revenue",
-      label: "Today's revenue",
-      value: summary.revenue,
-      icon: Wallet,
-    },
-    {
-      key: "lowStock",
-      label: "Low-stock items",
-      value: summary.lowStock,
-      icon: AlertTriangle,
-    },
-    {
-      key: "expiring",
-      label: "Items expiring soon",
-      value: summary.expiring,
-      icon: Clock,
-    },
-  ];
-
+function SummaryBar({ onSelect }) {
   return (
     <ul
-      className="m-0 mb-6 grid list-none grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-4 p-0"
+      className="m-0 mt-2 mb-3 grid list-none grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-3 p-0"
       aria-label="Summary"
     >
-      {cards.map(({ key, label, value, icon: Icon }) => (
-        <li
-          key={key}
-          className="shadow-md rounded-xl flex items-center gap-4 border-2 border-[#c5d6d8] bg-white p-4"
-        >
-          <span
-            className={`grid size-12 shrink-0 place-items-center rounded-full ${CARD_ICON_STYLES[key]}`}
-          >
-            <Icon aria-hidden="true" focusable="false" size={24} />
-          </span>
-          <div>
-            <p className="m-0 text-[0.9375rem] text-[#41585c]">{label}</p>
-            <p className="m-0 text-[1.5rem] font-bold">{value}</p>
-          </div>
-        </li>
-      ))}
+      <RevenueSummaryCard onSelect={onSelect} />
+      <LowStockSummaryCard onSelect={onSelect} />
+      <ExpiryCards onSelect={onSelect} />
     </ul>
+  );
+}
+
+function RevenueSummaryCard({ onSelect }) {
+  const [total, setTotal] = useState(null);
+  const [status, setStatus] = useState("loading");
+
+  const fetchRevTotal = useCallback(async () => {
+    setStatus("loading");
+    try {
+      const response = await AxiosInstance.get(API_URLS.DASH_REV_TODAY);
+      setTotal(response.data.total_revenue);
+      setStatus("loaded");
+    } catch (err) {
+      console.error(err.message);
+      setStatus("error");
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchRevTotal();
+  }, [fetchRevTotal]);
+
+  return (
+    <SummaryCard
+      cardKey="revenue"
+      label="Today's revenue"
+      value={total}
+      icon={Banknote}
+      status={status}
+      onRetry={fetchRevTotal}
+      onSelect={onSelect}
+    />
+  );
+}
+
+function LowStockSummaryCard({ onSelect }) {
+  const [total, setTotal] = useState(null);
+  const [status, setStatus] = useState("loading");
+
+  const fetchLowStockCount = useCallback(async () => {
+    setStatus("loading");
+    try {
+      const response = await AxiosInstance.get(API_URLS.DASH_LOW_STOCK_COUNT);
+      setTotal(response.data.count);
+      setStatus("loaded");
+    } catch (err) {
+      console.error(err.message);
+      setStatus("error");
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchLowStockCount();
+  }, [fetchLowStockCount]);
+
+  return (
+    <SummaryCard
+      cardKey="lowStock"
+      label="Low-stock products"
+      value={total}
+      icon={AlertTriangle}
+      status={status}
+      onRetry={fetchLowStockCount}
+      onSelect={onSelect}
+    />
+  );
+}
+
+function ExpiryCards({ onSelect }) {
+  const { cleared } = useCleared();
+  const [expSoonTotal, setExpSoonTotal] = useState(null);
+  const [expiredTotal, setExpiredTotal] = useState(null);
+  const [status, setStatus] = useState("loading");
+
+  const fetchExpiryCounts = useCallback(async () => {
+    setStatus("loading");
+    try {
+      const response = await AxiosInstance.get(API_URLS.DASH_EXPIRY_COUNT);
+      setExpSoonTotal(response.data.exp_soon_count);
+      setExpiredTotal(response.data.expired_count);
+      setStatus("loaded");
+    } catch (err) {
+      console.error(err.message);
+      setStatus("error");
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchExpiryCounts();
+  }, [fetchExpiryCounts]);
+
+  const showZero = (isCleared, total) =>
+    isCleared && status === "loaded" ? 0 : total;
+
+  return (
+    <>
+      <ExpSoonSummaryCard
+        total={showZero(cleared.exp_soon, expSoonTotal)}
+        status={status}
+        onRetry={fetchExpiryCounts}
+        onSelect={onSelect}
+      />
+      <ExpiredSummaryCard
+        total={showZero(cleared.expired, expiredTotal)}
+        status={status}
+        onRetry={fetchExpiryCounts}
+        onSelect={onSelect}
+      />
+    </>
+  );
+}
+
+function ExpSoonSummaryCard({ total, status, onRetry, onSelect }) {
+  return (
+    <SummaryCard
+      cardKey="exp_soon"
+      label="Products expiring soon"
+      value={total}
+      icon={Clock}
+      status={status}
+      onRetry={onRetry}
+      onSelect={onSelect}
+    />
+  );
+}
+
+function ExpiredSummaryCard({ total, status, onRetry, onSelect }) {
+  return (
+    <SummaryCard
+      cardKey="expired"
+      label="Already expired"
+      value={total}
+      icon={ClockAlert}
+      status={status}
+      onRetry={onRetry}
+      onSelect={onSelect}
+    />
+  );
+}
+
+function SummaryCard({
+  cardKey,
+  label,
+  value,
+  icon,
+  status,
+  onRetry,
+  onSelect,
+}) {
+  let content;
+
+  if (status === "error") {
+    content = (
+      <ErrorCardContent
+        cardKey={cardKey}
+        label={label}
+        icon={icon}
+        onRetry={onRetry}
+      />
+    );
+  } else if (value === null) {
+    content = <LoadingCardContent />;
+  } else {
+    content = (
+      <SummaryCardContent
+        cardKey={cardKey}
+        label={label}
+        value={value}
+        icon={icon}
+      />
+    );
+    if (onSelect) {
+      content = (
+        <button
+          type="button"
+          onClick={() => onSelect(cardKey)}
+          className={`w-full cursor-pointer text-left ${BTN_RESET} ${FOCUS_RING}`}
+        >
+          {content}
+        </button>
+      );
+    }
+  }
+
+  return <li className={STAT_CARD}>{content}</li>;
+}
+
+function SummaryCardContent({ cardKey, label, value, icon: Icon }) {
+  if (cardKey === "revenue") {
+    value = formatNaira(value);
+  }
+
+  return (
+    <div className="flex items-center gap-4">
+      <span
+        className={`grid size-12 shrink-0 place-items-center rounded-full ${CARD_ICON_STYLES[cardKey]}`}
+      >
+        <Icon aria-hidden="true" focusable="false" size={24} />
+      </span>
+      <div>
+        <p className="m-0 text-[0.9375rem] text-[#41585c]">{label}</p>
+        <p className="m-0 text-[1.5rem] font-bold">{value}</p>
+      </div>
+    </div>
+  );
+}
+
+function ErrorCardContent({ cardKey, label, icon: Icon, onRetry }) {
+  return (
+    <div className="flex items-center gap-4">
+      <span
+        className={`grid size-12 shrink-0 place-items-center rounded-full ${CARD_ICON_STYLES[cardKey]}`}
+      >
+        <Icon aria-hidden="true" focusable="false" size={24} />
+      </span>
+      <div>
+        <p className="m-0 text-[0.9375rem] text-[#41585c]">{label}</p>
+        <p className="m-0 text-[1.125rem] font-semibold text-[#6b7280]">
+          Unavailable
+        </p>
+        <button
+          type="button"
+          onClick={onRetry}
+          className="mt-1 cursor-pointer border-0 bg-transparent p-0 text-[0.875rem] font-semibold text-[#0b5f58] underline"
+        >
+          Retry
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function LoadingCardContent() {
+  return (
+    <div className="flex items-center gap-4">
+      <span
+        className={`grid size-12 shrink-0 place-items-center rounded-full ${SHIMMER}`}
+      ></span>
+      <div>
+        <div className={`h-4 w-28 rounded ${SHIMMER}`} />
+        <div className={`mt-2 h-7 w-20 rounded ${SHIMMER}`} />
+      </div>
+    </div>
   );
 }
 
@@ -216,6 +436,77 @@ function CollapsiblePanel({
 
 function RevenueContent() {
   const [range, setRange] = useState("Daily");
+  const [points, setPoints] = useState([]);
+  const [status, setStatus] = useState("loading");
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function get_revenue_chart() {
+      setStatus("loading");
+      try {
+        const response = await AxiosInstance.get(API_URLS.DASH_REV_CHARTS, {
+          params: { period: range.toLowerCase() },
+          signal: controller.signal,
+        });
+        setPoints(
+          response.data.data.map((p) => ({
+            date: p.date,
+            revenue: Number(p.revenue),
+          }))
+        );
+        setStatus("loaded");
+      } catch (err) {
+        if (controller.signal.aborted) return;
+        console.error(err.message);
+        setStatus("error");
+      }
+    }
+
+    get_revenue_chart();
+    return () => controller.abort();
+  }, [range, attempt]);
+
+  let body;
+  if (status === "loading") {
+    body = <ChartSkeleton />;
+  } else if (status === "error") {
+    body = (
+      <PanelError
+        message="Couldn't load revenue"
+        onRetry={() => setAttempt((a) => a + 1)}
+      />
+    );
+  } else {
+    body = (
+      <div
+        className="h-56 w-full"
+        role="img"
+        aria-label={`${range} revenue chart`}
+      >
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={points}>
+            <CartesianGrid strokeDasharray="3 3" vertical={false} />
+            <XAxis
+              dataKey="date"
+              tickFormatter={(d) => formatDateTick(d, range)}
+              minTickGap={16}
+            />
+            <YAxis
+              width={64}
+              tickFormatter={(v) => `₦${compactNumber.format(v)}`}
+            />
+            <Tooltip
+              formatter={(v) => formatNaira(v)}
+              labelFormatter={(d) => formatDateTick(d, range)}
+            />
+            <Bar dataKey="revenue" fill="#0f766e" radius={[4, 4, 0, 0]} />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+    );
+  }
 
   return (
     <>
@@ -243,54 +534,332 @@ function RevenueContent() {
           );
         })}
       </div>
-      <div
-        className={PLACEHOLDER_CLASS}
-        role="img"
-        aria-label={`${range} revenue chart`}
-      >
-        CHART
-      </div>
+      {body}
     </>
   );
 }
 
 function RestockContent() {
-  return <ListContent listType="Low-stock" actionName="REORDER" />;
-}
+  const [items, setItems] = useState([]);
+  const [status, setStatus] = useState("loading");
 
-function ExpiryContent() {
-  return <ListContent listType="Expiring-soon" actionName="TELL STAFF" />;
-}
+  const fetchLowStock = useCallback(async () => {
+    setStatus("loading");
+    try {
+      const response = await AxiosInstance.get(API_URLS.DASH_LOW_STOCK);
+      setItems(response.data.items);
+      setStatus("loaded");
+    } catch (err) {
+      console.error(err.message);
+      setStatus("error");
+    }
+  }, []);
 
-function ListContent({ listType, actionName }) {
+  useEffect(() => {
+    fetchLowStock();
+  }, [fetchLowStock]);
+
+  if (status === "loading") return <ListSkeleton />;
+
+  if (status === "error") {
+    return (
+      <PanelError
+        message="Couldn't load low-stock products"
+        onRetry={fetchLowStock}
+      />
+    );
+  }
+
+  if (items.length === 0) {
+    return (
+      <p className="m-0 py-6 text-center text-[#41585c]">
+        No low-stock products
+      </p>
+    );
+  }
+
   return (
     <>
-      <div
-        className={PLACEHOLDER_CLASS}
-        role="img"
-        aria-label={`${listType} items list`}
-      >
-        LIST
-      </div>
-      <Button>{actionName} BUTTON</Button>
+      <ul className="m-0 grid max-h-39 list-none gap-2 overflow-y-auto p-0">
+        {items.map((item) => (
+          <li
+            key={item.name}
+            className="flex items-center justify-between gap-4 rounded-lg border border-[#c5d6d8] p-3"
+          >
+            <div>
+              <p className="m-0 font-semibold">{item.name}</p>
+              <p className="m-0 text-[0.875rem] text-[#41585c]">
+                {item.current_quantity} in stock · reorder at{" "}
+                {item.reorder_threshold}
+              </p>
+            </div>
+            <span className="shrink-0 rounded-full bg-[#ffedd5] px-3 py-1 text-[0.875rem] font-semibold text-[#9a3412]">
+              {item.gap} short
+            </span>
+          </li>
+        ))}
+      </ul>
+      <LinkButton to={ROUTES.REORDER}>REORDER</LinkButton>
     </>
   );
 }
 
-function PanelContainer() {
-  const [open, setOpen] = useState({
-    revenue: false,
-    restock: false,
-    expiry: false,
-  });
+function Tabs({ id, tabs, active, onChange }) {
+  const tabRefs = useRef({});
 
+  const handleKeyDown = (e) => {
+    const index = tabs.findIndex((t) => t.key === active);
+    let next = null;
+    if (e.key === "ArrowRight") next = (index + 1) % tabs.length;
+    else if (e.key === "ArrowLeft")
+      next = (index - 1 + tabs.length) % tabs.length;
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = tabs.length - 1;
+    if (next === null) return;
+    e.preventDefault();
+    const key = tabs[next].key;
+    onChange(key);
+    tabRefs.current[key]?.focus();
+  };
+
+  return (
+    <>
+      <div
+        role="tablist"
+        aria-label="Stock and expiry lists"
+        className="flex flex-wrap gap-2"
+        onKeyDown={handleKeyDown}
+      >
+        {tabs.map(({ key, label }) => {
+          const selected = key === active;
+          return (
+            <button
+              key={key}
+              ref={(el) => {
+                tabRefs.current[key] = el;
+              }}
+              type="button"
+              role="tab"
+              id={`${id}-tab-${key}`}
+              aria-selected={selected}
+              aria-controls={`${id}-panel-${key}`}
+              tabIndex={selected ? 0 : -1}
+              onClick={() => onChange(key)}
+              className={`min-h-11 w-auto cursor-pointer rounded-lg border-2 px-4 py-2 font-semibold ${BTN_RESET} ${FOCUS_RING} ${
+                selected
+                  ? "border-[#0f766e] bg-[#0f766e] text-white hover:bg-[#0b5f58]"
+                  : "border-[#5b7a7e] bg-white text-[#0b5f58] hover:bg-[#e6f4f2]"
+              }`}
+            >
+              {label}
+            </button>
+          );
+        })}
+      </div>
+      {tabs.map(({ key, content }) => (
+        <div
+          key={key}
+          role="tabpanel"
+          id={`${id}-panel-${key}`}
+          aria-labelledby={`${id}-tab-${key}`}
+          className="grid gap-4"
+          hidden={key !== active}
+        >
+          {content}
+        </div>
+      ))}
+    </>
+  );
+}
+
+function ListsPanel({ isOpen, onToggle, activeTab, onTabChange }) {
+  const { cleared, clear } = useCleared();
+  const [expired, setExpired] = useState([]);
+  const [expSoon, setExpSoon] = useState([]);
+  const [status, setStatus] = useState("loading");
+
+  const fetchExpiry = useCallback(async () => {
+    setStatus("loading");
+    try {
+      const response = await AxiosInstance.get(API_URLS.DASH_EXPIRY);
+      setExpired(response.data.expired);
+      setExpSoon(response.data.exp_soon);
+      setStatus("loaded");
+    } catch (err) {
+      console.error(err.message);
+      setStatus("error");
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchExpiry();
+  }, [fetchExpiry]);
+
+  const tabs = [
+    { key: "restock", label: "Restock", content: <RestockContent /> },
+    {
+      key: "exp_soon",
+      label: "Expiring soon",
+      content: (
+        <ExpSoonContent
+          items={cleared.exp_soon ? [] : expSoon}
+          status={status}
+          onRetry={fetchExpiry}
+          onClear={() => clear("exp_soon")}
+        />
+      ),
+    },
+    {
+      key: "expired",
+      label: "Expired",
+      content: (
+        <ExpiredContent
+          items={cleared.expired ? [] : expired}
+          status={status}
+          onRetry={fetchExpiry}
+          onClear={() => clear("expired")}
+        />
+      ),
+    },
+  ];
+
+  return (
+    <CollapsiblePanel
+      id="lists"
+      title="Stock and Expiry"
+      icon={ClipboardList}
+      isOpen={isOpen}
+      onToggle={onToggle}
+    >
+      <Tabs id="lists" tabs={tabs} active={activeTab} onChange={onTabChange} />
+    </CollapsiblePanel>
+  );
+}
+
+function ExpSoonContent({ items, status, onRetry, onClear }) {
+  return (
+    <BatchList
+      items={items}
+      status={status}
+      onRetry={onRetry}
+      onClear={onClear}
+      emptyMessage="No products expiring soon"
+      errorMessage="Couldn't load expiring products"
+      getLabel={expSoonLabel}
+      badgeClass="bg-[#fef9c3] text-[#854d0e]"
+    />
+  );
+}
+
+function ExpiredContent({ items, status, onRetry, onClear }) {
+  return (
+    <BatchList
+      items={items}
+      status={status}
+      onRetry={onRetry}
+      onClear={onClear}
+      emptyMessage="No expired products"
+      errorMessage="Couldn't load expired products"
+      getLabel={expiredLabel}
+      badgeClass="bg-[#fee2e2] text-[#991b1b]"
+    />
+  );
+}
+
+function BatchList({
+  items,
+  status,
+  onRetry,
+  onClear,
+  emptyMessage,
+  errorMessage,
+  getLabel,
+  badgeClass,
+}) {
+  if (status === "loading") return <ListSkeleton />;
+
+  if (status === "error") {
+    return <PanelError message={errorMessage} onRetry={onRetry} />;
+  }
+
+  if (items.length === 0) {
+    return (
+      <p className="m-0 py-6 text-center text-[#41585c]">{emptyMessage}</p>
+    );
+  }
+
+  return (
+    <>
+      <ul className="m-0 grid max-h-39 list-none gap-2 overflow-y-auto p-0">
+        {items.map((batch) => (
+          <li
+            key={batch.name}
+            className="flex items-center justify-between gap-4 rounded-lg border border-[#c5d6d8] p-3"
+          >
+            <div>
+              <p className="m-0 font-semibold">{batch.name}</p>
+              <p className="m-0 text-[0.875rem] text-[#41585c]">
+                Qty: {batch.current_qty} · Batch code: {batch.code}
+              </p>
+            </div>
+            <span
+              className={`shrink-0 rounded-full px-3 py-1 text-[0.875rem] font-semibold ${badgeClass}`}
+            >
+              {getLabel(batch.days_left)}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <ClearButton onClear={onClear} />
+    </>
+  );
+}
+
+function ChartSkeleton() {
+  return (
+    <div
+      role="status"
+      aria-label="Loading chart"
+      className={`h-72 w-full rounded-lg ${SHIMMER}`}
+    />
+  );
+}
+
+function ListSkeleton() {
+  return (
+    <div role="status" aria-label="Loading list" className="grid gap-2">
+      {[0, 1, 2, 3].map((i) => (
+        <div key={i} className={`h-16 rounded-lg ${SHIMMER}`} />
+      ))}
+    </div>
+  );
+}
+
+function PanelError({ message, onRetry }) {
+  return (
+    <div
+      role="alert"
+      className="grid min-h-40 place-content-center justify-items-center gap-2 rounded-lg border-2 border-dashed border-[#c5d6d8] p-4 text-center"
+    >
+      <p className="m-0 font-semibold text-[#6b7280]">{message}</p>
+      <button
+        type="button"
+        onClick={onRetry}
+        className={`min-h-11 cursor-pointer rounded-lg border-2 border-[#5b7a7e] bg-white px-4 py-2 font-semibold text-[#0b5f58] hover:bg-[#e6f4f2] ${BTN_RESET} ${FOCUS_RING}`}
+      >
+        Retry
+      </button>
+    </div>
+  );
+}
+
+function PanelContainer({ open, setOpen, activeTab, onTabChange }) {
   const allOpen = Object.values(open).every(Boolean);
 
   const togglePanel = (key) =>
     setOpen((prev) => ({ ...prev, [key]: !prev[key] }));
 
-  const setAll = (value) =>
-    setOpen({ revenue: value, restock: value, expiry: value });
+  const setAll = (value) => setOpen({ revenue: value, lists: value });
 
   return (
     <section aria-label="Dashboard panels">
@@ -306,7 +875,7 @@ function PanelContainer() {
         </label>
       </div>
 
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] items-start gap-4">
+      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <CollapsiblePanel
           id="revenue"
           title="Revenue"
@@ -317,49 +886,78 @@ function PanelContainer() {
           <RevenueContent />
         </CollapsiblePanel>
 
-        <CollapsiblePanel
-          id="restock"
-          title="Restock"
-          icon={ClipboardList}
-          isOpen={open.restock}
-          onToggle={() => togglePanel("restock")}
-        >
-          <RestockContent />
-        </CollapsiblePanel>
-
-        <CollapsiblePanel
-          id="expiry"
-          title="Expiry"
-          icon={ClipboardClock}
-          isOpen={open.expiry}
-          onToggle={() => togglePanel("expiry")}
-        >
-          <ExpiryContent />
-        </CollapsiblePanel>
+        <ListsPanel
+          isOpen={open.lists}
+          onToggle={() => togglePanel("lists")}
+          activeTab={activeTab}
+          onTabChange={onTabChange}
+        />
       </div>
     </section>
   );
 }
 
+function ClearButton({ onClear }) {
+  return (
+    <Button type="button" onClick={onClear}>
+      CLEAR
+    </Button>
+  );
+}
+
 export default function Home() {
-  const user = { name: "USER NAME", role: "Manager" };
-  const summary = { revenue: "NUMBER", lowStock: "NUMBER", expiring: "NUMBER" };
+  const [cleared, setCleared] = useState({ exp_soon: false, expired: false });
+  const [open, setOpen] = useState({ revenue: true, lists: false });
+  const [activeTab, setActiveTab] = useState("restock");
+  const [message, setMessage] = useState("");
+
+  const clear = (key) => setCleared((prev) => ({ ...prev, [key]: true }));
+
+  const selectCard = (cardKey) => {
+    if (cardKey === "revenue") {
+      setOpen((prev) => ({ ...prev, revenue: true }));
+      return;
+    }
+    setActiveTab(CARD_TARGETS[cardKey]);
+    setOpen((prev) => ({ ...prev, lists: true }));
+  };
+
+  useEffect(() => {
+    async function fetchName() {
+      try {
+        const response = await AxiosInstance.get(API_URLS.USER_NAME);
+        setMessage("Welcome " + response.data.name);
+      } catch (err) {
+        console.error(err.message);
+        setMessage("");
+      }
+    }
+
+    fetchName();
+  }, []);
 
   return (
-    <div className="grid min-h-[calc(100vh-1.5em)] w-full grid-cols-[15rem_1fr] grid-rows-[auto_1fr] overflow-hidden rounded-[1em] bg-[#f3f8f8] leading-normal wrap-anywhere text-[#0f2a2e]">
-      <a
-        href="#main-content"
-        className={`absolute -top-16 left-2 z-10 rounded-lg bg-[#0b3c41] px-4 py-3 text-white focus:top-2 ${FOCUS_RING_LIGHT}`}
-      >
-        Skip to main content
-      </a>
-      <Header user={user} />
-      <Sidebar />
-      <main id="main-content" className="min-w-0 max-w-none p-6">
-        <h1 className="m-0 mb-4 text-[1.5rem] font-bold">Manager Dashboard</h1>
-        <SummaryBar summary={summary} />
-        <PanelContainer />
-      </main>
-    </div>
+    <ClearedContext.Provider value={{ cleared, clear }}>
+      <div className="grid min-h-[calc(100vh)] w-full grid-cols-[12rem_1fr] grid-rows-[auto_1fr] overflow-hidden bg-[#f3f8f8] leading-normal wrap-anywhere text-[#0f2a2e]">
+        <a
+          href="#main-content"
+          className={`absolute -top-16 left-2 z-10 rounded-lg bg-[#0b3c41] px-4 py-3 text-white focus:top-2 ${FOCUS_RING_LIGHT}`}
+        >
+          Skip to main content
+        </a>
+        <Header />
+        <Sidebar current="Dashboard" />
+        <main id="main-content" className="min-w-0 max-w-none p-3 pl-6 pr-6">
+          <Title message={message} />
+          <SummaryBar onSelect={selectCard} />
+          <PanelContainer
+            open={open}
+            setOpen={setOpen}
+            activeTab={activeTab}
+            onTabChange={setActiveTab}
+          />
+        </main>
+      </div>
+    </ClearedContext.Provider>
   );
 }

@@ -16,3 +16,5 @@ function getCookie(name) {
   }
   return cookieValue;
 }
+
+export default getCookie;

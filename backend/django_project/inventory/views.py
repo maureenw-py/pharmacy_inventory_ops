@@ -1,47 +1,52 @@
-from rest_framework.decorators import api_view, permission_classes
+from django.db.models import (
+    BooleanField, Count, ExpressionWrapper, F, Min, Prefetch, Q, Sum,
+)
+from django.db.models.functions import Coalesce
+from rest_framework import filters
+from rest_framework.generics import ListAPIView
+from .serializers import InventoryListSerializer
 from rest_framework.permissions import IsAuthenticated
-from rest_framework.response import Response
-from rest_framework import status
+from .models import Batch, Product
 
-from .models import InventoryItem
-from .serializers import InventoryItemSerializer
+class InventoryListView(ListAPIView):
+    permission_classes=[IsAuthenticated]
+    serializer_class = InventoryListSerializer
+    filter_backends = [filters.SearchFilter, filters.OrderingFilter]
+    search_fields = ["name", "sku"]
+    ordering_fields = ["name", "price", "total_qty", "earliest_expiry"]
+    ordering = ["name", "strength"]
 
-from drf_spectacular.utils import extend_schema
-from django.shortcuts import render
-from .permissions import RoleAccess
+    def get_queryset(self):
+        stocked = Q(batches__status=Batch.Status.ACTIVE, batches__current_qty__gt=0)
 
+        active_batches = Batch.objects.filter(
+            status=Batch.Status.ACTIVE, current_qty__gt=0
+        ).order_by("expiry_date")
 
-def inventory_form(request):
-    return render(request, "inventory/inventory.html")
+        queryset = (
+            Product.objects.filter(is_active=True)
+            .prefetch_related(
+                Prefetch("batches", queryset=active_batches, to_attr="inventory_batches")
+            )
+            .annotate(
+                total_qty=Coalesce(Sum("batches__current_qty", filter=stocked), 0),
+                batch_count=Count("batches", filter=stocked),
+                earliest_expiry=Min("batches__expiry_date", filter=stocked),
+            )
+            .annotate(
+                is_low_stock=ExpressionWrapper(
+                    Q(total_qty__lt=F("reorder_threshold")),
+                    output_field=BooleanField(),
+                )
+            )
+        )
 
-@api_view(['GET'])
-def health(request):
-    return Response({"status": "healthy"})
+        category = self.request.query_params.get("category")
+        if category:
+            queryset = queryset.filter(category=category)
 
+        low_stock = self.request.query_params.get("low_stock")
+        if low_stock is not None:
+            queryset = queryset.filter(is_low_stock=low_stock.lower() == "true")
 
-@api_view(['GET'])
-def ping(request):
-    return Response({"ping": "pong"})
-
-
-@api_view(['GET'])
-def version(request):
-    return Response({"version": "0.0.1"})
-
-
-@extend_schema(request=InventoryItemSerializer, methods=['POST'])
-@api_view(['GET','POST'])
-@permission_classes([IsAuthenticated, RoleAccess])
-def inventory(request):
-    if request.method == 'GET':
-        items = InventoryItem.objects.all()
-        serializer = InventoryItemSerializer(items, many=True)
-        return Response(serializer.data)
-    
-    if request.method == 'POST':
-        serializer = InventoryItemSerializer(data=request.data)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-    
+        return queryset

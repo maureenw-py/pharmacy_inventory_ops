@@ -17,9 +17,7 @@ class UserManager(BaseUserManager):
  
         user = self.create_user(email, name, password) 
         user.is_verified=True
-        user.is_staff = True 
-        user.is_superuser = True 
-        user.role = 'admin'
+        user.role = 'manager'
         user.save(using=self._db) 
         return user 
  
@@ -29,17 +27,18 @@ class UserManager(BaseUserManager):
 class User(AbstractBaseUser): 
 
     class Role(models.TextChoices):
-        ADMIN = "admin", "Admin"
+        ADMIN = "manager", "Manager"
         STAFF = "staff", "Staff"
 
     role = models.CharField(max_length=10, choices=Role.choices, default=Role.STAFF)
-    email = models.EmailField(verbose_name="Email", max_length=300, unique=True) 
+    email = models.EmailField(verbose_name="Email", max_length=300, unique=True, error_messages={
+        "unique": "Something went wrong. Try again later.",
+    },) 
     name = models.CharField(verbose_name="Name", max_length=200) 
     is_verified = models.BooleanField(default=False) 
     otp = models.CharField(max_length=6, blank=True, null=True) 
     otp_created_at = models.DateTimeField(null=True, blank=True)
     is_active = models.BooleanField(default=True) 
-    is_admin = models.BooleanField(default=False) 
     created_at = models.DateTimeField(auto_now_add=True) 
     updated_at = models.DateTimeField(auto_now=True) 
  
@@ -52,23 +51,20 @@ class User(AbstractBaseUser):
         return self.email 
  
     def has_perm(self, perm, obj=None): 
-        return self.is_admin 
+        return self.role == self.Role.ADMIN
  
     def has_module_perms(self, app_label): 
         return True 
- 
+    
+    @property
+    def is_admin(self):
+        return self.role == self.Role.ADMIN
+    
     @property 
     def is_staff(self): 
-        return self.is_admin 
- 
-    @is_staff.setter 
-    def is_staff(self, value): 
-        self.is_admin = value 
- 
+        return self.role == self.Role.ADMIN
+
     @property 
     def is_superuser(self): 
-        return self.is_admin 
+        return self.role == self.Role.ADMIN
  
-    @is_superuser.setter 
-    def is_superuser(self, value): 
-        self.is_admin = value

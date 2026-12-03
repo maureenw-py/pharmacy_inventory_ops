@@ -1,22 +1,62 @@
 from rest_framework import serializers
-from .models import InventoryItem
-from rest_framework.validators import UniqueValidator
+from .models import Batch, Product
 
 
-class InventoryItemSerializer(serializers.ModelSerializer):
-    NAFDAC = serializers.RegexField(
-    regex=r'^(A4|04|B4)-\d{4,6}[A-Z]?$',
-    validators=[UniqueValidator(
-        queryset=InventoryItem.objects.all(),
-        message='An item with this NAFDAC number already exists.'
-    )],
-    error_messages={'invalid': 'The number you have entered does not match the NAFDAC standard format. Double-check and try again.'}
-)
-    quantity = serializers.IntegerField(min_value=0)
-    expiry_date = serializers.DateField(format='%d-%m-%Y', input_formats=['%d-%m-%Y', 'iso-8601'])
+class InventoryBatchSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Batch
+        fields = ["batch_code", "current_qty", "expiry_date", "expiring_soon"]
+        read_only_fields = fields
+
+
+class InventoryListSerializer(serializers.ModelSerializer):
+    category_display = serializers.CharField(source="get_category_display", read_only=True)
+    total_qty = serializers.IntegerField(read_only=True)
+    is_low_stock = serializers.BooleanField(read_only=True)
+    batch_count = serializers.IntegerField(read_only=True)
+    batch_code = serializers.SerializerMethodField()
+    expiry_date = serializers.SerializerMethodField()
+    expiring_soon = serializers.SerializerMethodField()
+    batches = serializers.SerializerMethodField()
 
     class Meta:
-        model = InventoryItem
-        fields = ['name', 'dosage', 'NAFDAC', 'category', 'quantity', 'unit_price', 'expiry_date']
-    
+        model = Product
+        fields = [
+            "id",
+            "full_name",
+            "sku",
+            "category",
+            "category_display",
+            "price",
+            "reorder_threshold",
+            "total_qty",
+            "is_low_stock",
+            "batch_count",
+            "batch_code",
+            "expiry_date",
+            "expiring_soon",
+            "batches",
+        ]
+        read_only_fields = fields
+
+    def get_batch_code(self, obj):
+        if obj.batch_count == 1:
+            return obj.inventory_batches[0].batch_code
+        return None
+
+    def get_expiry_date(self, obj):
+        if not obj.tracks_expiry:
+            return None
+        return obj.earliest_expiry
+
+    def get_expiring_soon(self, obj):
+        if not obj.tracks_expiry or obj.earliest_expiry is None or obj.expiry_threshold is None:
+            return False
+        return any(b.expiring_soon for b in obj.inventory_batches)
+
+    def get_batches(self, obj):
+        if obj.batch_count <= 1:
+            return []
+        return InventoryBatchSerializer(obj.inventory_batches, many=True).data
+
 
