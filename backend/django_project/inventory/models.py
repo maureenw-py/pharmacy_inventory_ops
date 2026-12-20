@@ -6,6 +6,22 @@ from django.utils import timezone
 from django.core.exceptions import ValidationError
 from django.conf import settings
 import uuid
+from django.core.validators import FileExtensionValidator
+
+MAX_IMAGE_SIZE_MB = 2
+
+
+def validate_image_size(file):
+    if file.size > MAX_IMAGE_SIZE_MB * 1024 * 1024:
+        raise ValidationError(f"Image must be {MAX_IMAGE_SIZE_MB} MB or smaller.")
+    
+
+def expiry_rule_error(tracks_expiry, expiry_date):
+    if tracks_expiry and not expiry_date:
+        return "Expiry date is required for this product."
+    if not tracks_expiry and expiry_date:
+        return "This product doesn't track expiry, so leave the expiry date empty."
+    return None
 
 class InvalidStatusTransition(Exception):
     pass
@@ -23,6 +39,7 @@ class Product(models.Model):
         HOUSEHOLD = "household_cleaning", "Household & Cleaning"
         OTHER = "other", "Other"
 
+    barcode = models.CharField(max_length=120, null=True, unique=True, blank=True)
     name = models.CharField(max_length=80)
     strength = models.CharField(max_length=30, blank=True, default="")
     price = models.DecimalField(max_digits=8, decimal_places=2, validators=[MinValueValidator(Decimal('0.01'))])
@@ -33,6 +50,16 @@ class Product(models.Model):
     is_active = models.BooleanField(default=True)
     is_pharma = models.BooleanField(default=True)
     tracks_expiry = models.BooleanField(default=True)
+    image = models.ImageField(
+    upload_to="product_images/",
+    blank=True,
+    null=True,
+    validators=[
+        FileExtensionValidator(allowed_extensions=["jpg", "jpeg", "png", "webp"]),
+        validate_image_size,
+    ],
+)
+    
     class Meta:
         ordering = ["name", "strength"]
         constraints = [
@@ -60,6 +87,7 @@ class Product(models.Model):
             self.expiry_threshold = 7
 
         self.sku = (self.sku or "").strip().upper()
+        self.barcode = (self.barcode or "").strip() or None
 
         if not self.sku:
             self.sku = self._generate_sku()
@@ -122,12 +150,11 @@ class Batch(models.Model):
         )]
 
     def clean(self):
-        if not self.product_id:
-            return
-        if self.product.tracks_expiry and not self.expiry_date:
-            raise ValidationError({"expiry_date": "Expiry date is required for this product."})
-        if not self.product.tracks_expiry and self.expiry_date:
-            raise ValidationError({"expiry_date": "This product doesn't track expiry, so leave the expiry date empty."})
+            if not self.product_id:
+                return
+            error = expiry_rule_error(self.product.tracks_expiry, self.expiry_date)
+            if error:
+                raise ValidationError({"expiry_date": error})
 
     def _assert_transition(self, old, new):
         if new not in self.ALLOWED_TRANSITIONS.get(old, set()):

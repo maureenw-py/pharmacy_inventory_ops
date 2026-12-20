@@ -1,27 +1,13 @@
-import {
-  Package,
-  Tag,
-  Users,
-  BarChart3,
-  ReceiptText,
-  Truck,
-  User,
-  LayoutDashboard,
-} from "lucide-react";
+import { Package, User, LayoutDashboard } from "lucide-react";
 
-import { FOCUS_RING_LIGHT } from "../config/styles";
-import { ROUTES } from "../config/urls";
+import { FOCUS_RING_LIGHT } from "../../config/styles";
+import { ROUTES } from "../../config/urls";
 import { Link } from "react-router-dom";
 
 const NAV_LINKS = [
-  { label: "Profile", icon: User, to: "REACT ROUTE" },
-  { label: "Dashboard", icon: LayoutDashboard, to: ROUTES.MANAGER_HOME },
+  { label: "Profile", icon: User, to: ROUTES.PROFILE },
+  { label: "Dashboard", icon: LayoutDashboard, to: ROUTES.MANAGER_DASH },
   { label: "Inventory", icon: Package, to: ROUTES.INVENTORY_LIST },
-  { label: "Pricing", icon: Tag, to: "REACT ROUTE" },
-  { label: "Staff", icon: Users, to: "REACT ROUTE" },
-  { label: "Orders", icon: ReceiptText, to: "REACT ROUTE" },
-  { label: "Suppliers", icon: Truck, to: "REACT ROUTE" },
-  { label: "Reports", icon: BarChart3, to: "REACT ROUTE" },
 ];
 
 function Sidebar({ current }) {

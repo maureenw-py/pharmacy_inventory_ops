@@ -1,10 +1,12 @@
 import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import Form from "../../components/Form";
-import FormHeader from "../../components/FormHeader";
-import FormField from "../../components/FormField";
-import Button from "../../components/Button";
-import CSRFToken from "../../components/CSRFToken";
+
+import Form from "../../components/form/Form";
+import FormHeader from "../../components/form/FormHeader";
+import FormField from "../../components/form/FormField";
+import Button from "../../components/general/Button";
+import CSRFToken from "../../components/misc/CSRFToken";
+
 import { validateEmail } from "../../utils/validators";
 import { API_URLS, ROUTES } from "../../config/urls";
 import getCookie from "../../utils/getCookie";
@@ -20,10 +22,10 @@ function ForgotPassword() {
   const [sent, setSent] = useState(false);
 
   const emailRef = useRef(null);
-  const messageTimer = useRef(null);
+  const messageTimerRef = useRef(null);
 
   useEffect(() => {
-    return () => clearTimeout(messageTimer.current);
+    return () => clearTimeout(messageTimerRef.current);
   }, []);
 
   const clearMessage = () => {
@@ -32,10 +34,10 @@ function ForgotPassword() {
   };
 
   const showError = (message) => {
-    clearTimeout(messageTimer.current);
+    clearTimeout(messageTimerRef.current);
     setMessageType("error");
     setFormMessage(message);
-    messageTimer.current = setTimeout(clearMessage, 5000);
+    messageTimerRef.current = setTimeout(clearMessage, 5000);
   };
 
   const handleChange = (e) => {
@@ -43,7 +45,7 @@ function ForgotPassword() {
     setEmail(value);
     if (emailError) setEmailError(validateEmail(value));
     if (messageType === "error" && formMessage) {
-      clearTimeout(messageTimer.current);
+      clearTimeout(messageTimerRef.current);
       clearMessage();
     }
   };
@@ -66,7 +68,7 @@ function ForgotPassword() {
       return;
     }
 
-    clearTimeout(messageTimer.current);
+    clearTimeout(messageTimerRef.current);
     clearMessage();
     setLoading(true);
 

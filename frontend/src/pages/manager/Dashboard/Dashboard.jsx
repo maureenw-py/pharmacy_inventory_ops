@@ -1,14 +1,7 @@
-import {
-  useRef,
-  useState,
-  useCallback,
-  createContext,
-  useContext,
-  useEffect,
-} from "react";
+import { useRef, useState, useCallback, useEffect } from "react";
 
-import AxiosInstance from "../../api/api";
-import { API_URLS, ROUTES } from "../../config/urls";
+import AxiosInstance from "../../../api/api";
+import { API_URLS, ROUTES } from "../../../config/urls";
 import { Link } from "react-router-dom";
 
 import {
@@ -31,74 +24,28 @@ import {
   ClockAlert,
 } from "lucide-react";
 
-import Button from "../../components/Button";
-import Header from "../../components/Header";
-import Sidebar from "../../components/Sidebar";
-import Title from "../../components/Title";
+import Button from "../../../components/general/Button";
+import PageLayout from "../../../components/general/PageLayout";
+import Title from "../../../components/general/Title";
 
 import {
   FOCUS_RING,
-  FOCUS_RING_LIGHT,
   FOCUS_RING_INSET,
   BTN_RESET,
   BTN_BASE,
   BTN_VARIANTS,
   STAT_CARD,
-} from "../../config/styles";
+} from "../../../config/styles";
+import {
+  useCleared,
+  ClearedContext,
+  expSoonLabel,
+  expiredLabel,
+} from "./lib/helpers";
+import { RANGES, CARD_TARGETS, compactNumber } from "./lib/constants";
+import { CARD_ICON_STYLES, SHIMMER } from "./lib/styes";
 
-const RANGES = ["Daily", "Weekly", "Monthly"];
-
-const CARD_TARGETS = {
-  lowStock: "restock",
-  exp_soon: "exp_soon",
-  expired: "expired",
-};
-
-const naira = new Intl.NumberFormat("en-NG", {
-  style: "currency",
-  currency: "NGN",
-  minimumFractionDigits: 0,
-});
-
-const compactNumber = new Intl.NumberFormat("en-NG", {
-  notation: "compact",
-  maximumFractionDigits: 1,
-});
-
-const formatNaira = (value) => naira.format(Number(value));
-
-const pluralDays = (n) => `${n} ${n === 1 ? "day" : "days"}`;
-
-const expiredLabel = (daysLeft) =>
-  daysLeft === 0
-    ? "Expired today"
-    : `Expired ${pluralDays(Math.abs(daysLeft))} ago`;
-
-const expSoonLabel = (daysLeft) => `${pluralDays(daysLeft)} left`;
-
-const formatDateTick = (iso, range) =>
-  new Date(`${iso}T00:00:00`).toLocaleDateString(
-    "en-GB",
-    range === "Monthly"
-      ? { month: "short", year: "2-digit" }
-      : { day: "numeric", month: "short" }
-  );
-
-const CARD_ICON_STYLES = {
-  revenue: "bg-[#ccfbf1] text-[#0b5f58]",
-  lowStock: "bg-[#ffedd5] text-[#9a3412]",
-  exp_soon: "bg-[#fef9c3] text-[#854d0e]",
-  expired: "bg-[#fee2e2] text-[#991b1b]",
-};
-
-const SHIMMER =
-  "relative overflow-hidden bg-[#E5E7EB] before:absolute before:inset-0 before:-translate-x-full before:animate-[shimmer_1.5s_infinite] before:bg-gradient-to-r before:from-transparent before:via-white/60 before:to-transparent motion-reduce:before:animate-none";
-
-const ClearedContext = createContext(null);
-
-function useCleared() {
-  return useContext(ClearedContext);
-}
+import { formatDateTick, formatNaira } from "../../../utils/format";
 
 function LinkButton({
   to,
@@ -605,7 +552,7 @@ function RestockContent() {
 }
 
 function Tabs({ id, tabs, active, onChange }) {
-  const tabRefs = useRef({});
+  const tabRef = useRef({});
 
   const handleKeyDown = (e) => {
     const index = tabs.findIndex((t) => t.key === active);
@@ -619,7 +566,7 @@ function Tabs({ id, tabs, active, onChange }) {
     e.preventDefault();
     const key = tabs[next].key;
     onChange(key);
-    tabRefs.current[key]?.focus();
+    tabRef.current[key]?.focus();
   };
 
   return (
@@ -636,7 +583,7 @@ function Tabs({ id, tabs, active, onChange }) {
             <button
               key={key}
               ref={(el) => {
-                tabRefs.current[key] = el;
+                tabRef.current[key] = el;
               }}
               type="button"
               role="tab"
@@ -937,17 +884,9 @@ export default function Home() {
   }, []);
 
   return (
-    <ClearedContext.Provider value={{ cleared, clear }}>
-      <div className="grid min-h-[calc(100vh)] w-full grid-cols-[12rem_1fr] grid-rows-[auto_1fr] overflow-hidden bg-[#f3f8f8] leading-normal wrap-anywhere text-[#0f2a2e]">
-        <a
-          href="#main-content"
-          className={`absolute -top-16 left-2 z-10 rounded-lg bg-[#0b3c41] px-4 py-3 text-white focus:top-2 ${FOCUS_RING_LIGHT}`}
-        >
-          Skip to main content
-        </a>
-        <Header />
-        <Sidebar current="Dashboard" />
-        <main id="main-content" className="min-w-0 max-w-none p-3 pl-6 pr-6">
+    <ClearedContext value={{ cleared, clear }}>
+      <PageLayout current="Dashboard">
+        <main id="main-content">
           <Title message={message} />
           <SummaryBar onSelect={selectCard} />
           <PanelContainer
@@ -957,7 +896,7 @@ export default function Home() {
             onTabChange={setActiveTab}
           />
         </main>
-      </div>
-    </ClearedContext.Provider>
+      </PageLayout>
+    </ClearedContext>
   );
 }

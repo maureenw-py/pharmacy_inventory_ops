@@ -1,22 +1,23 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import Form from "../../components/Form";
-import FormHeader from "../../components/FormHeader";
-import FormField from "../../components/FormField";
-import Button from "../../components/Button";
-import CSRFToken from "../../components/CSRFToken";
+import { useNavigate, Navigate } from "react-router-dom";
+
+import Form from "../../components/form/Form";
+import FormHeader from "../../components/form/FormHeader";
+import FormField from "../../components/form/FormField";
+import Button from "../../components/general/Button";
+import CSRFToken from "../../components/misc/CSRFToken";
+
 import { validateEmail } from "../../utils/validators";
 import { API_URLS, ROUTES } from "../../config/urls";
 import getCookie from "../../utils/getCookie";
 
 const SUCCESS_REDIRECT_DELAY_MS = 2000;
 const ERROR_CLEAR_DELAY_MS = 5000;
+const oldEmail = sessionStorage.getItem("pendingEmail");
+const token = sessionStorage.getItem("verifyToken");
 
 function ChangeEmail() {
   const navigate = useNavigate();
-
-  const oldEmail = sessionStorage.getItem("pendingEmail");
-  const token = sessionStorage.getItem("verifyToken");
 
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
@@ -26,25 +27,23 @@ function ChangeEmail() {
   const [cancelling, setCancelling] = useState(false);
 
   const emailRef = useRef(null);
-  const clearTimer = useRef(null);
-  const redirectTimer = useRef(null);
+  const clearTimerRef = useRef(null);
+  const redirectTimerRef = useRef(null);
 
   const busy = loading || done || cancelling;
 
   useEffect(() => {
-    if (!oldEmail) navigate(ROUTES.REGISTER, { replace: true });
-  }, [oldEmail, navigate]);
-
-  useEffect(() => {
     return () => {
-      clearTimeout(clearTimer.current);
-      clearTimeout(redirectTimer.current);
+      clearTimeout(clearTimerRef.current);
+      clearTimeout(redirectTimerRef.current);
     };
   }, []);
 
+  if (!oldEmail) return <Navigate to={ROUTES.REGISTER} replace />;
+
   const handleChange = (e) => {
     setEmail(e.target.value);
-    clearTimeout(clearTimer.current);
+    clearTimeout(clearTimerRef.current);
     setError("");
     setSuccess("");
   };
@@ -61,7 +60,7 @@ function ChangeEmail() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    clearTimeout(clearTimer.current);
+    clearTimeout(clearTimerRef.current);
     setSuccess("");
 
     const validationError = validateEmail(email);
@@ -89,13 +88,13 @@ function ChangeEmail() {
         sessionStorage.setItem("pendingEmail", email);
         setDone(true);
         setSuccess("Email updated successfully!");
-        redirectTimer.current = setTimeout(() => {
+        redirectTimerRef.current = setTimeout(() => {
           navigate(ROUTES.VERIFY_EMAIL);
         }, SUCCESS_REDIRECT_DELAY_MS);
       } else {
         const data = await response.json().catch(() => ({}));
         setError(data.message || "Failed to change email. Try again later.");
-        clearTimer.current = setTimeout(
+        clearTimerRef.current = setTimeout(
           () => setError(""),
           ERROR_CLEAR_DELAY_MS
         );
@@ -103,7 +102,10 @@ function ChangeEmail() {
     } catch (err) {
       console.error(err.message);
       setError("Failed to change email. Try again later.");
-      clearTimer.current = setTimeout(() => setError(""), ERROR_CLEAR_DELAY_MS);
+      clearTimerRef.current = setTimeout(
+        () => setError(""),
+        ERROR_CLEAR_DELAY_MS
+      );
     } finally {
       setLoading(false);
     }

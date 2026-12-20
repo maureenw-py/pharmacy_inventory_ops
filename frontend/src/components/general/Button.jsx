@@ -1,4 +1,4 @@
-import { BTN_BASE, BTN_VARIANTS } from "../config/styles";
+import { BTN_BASE, BTN_VARIANTS } from "../../config/styles";
 
 function Button({
   children,

@@ -1,8 +1,8 @@
-import { forwardRef, useState } from "react";
+import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
-import { FOCUS_RING } from "../config/styles";
+import { FOCUS_RING } from "../../config/styles";
 
-const FormField = forwardRef(function FormField(
+function FormField(
   {
     id,
     label,
@@ -78,6 +78,6 @@ const FormField = forwardRef(function FormField(
       </span>
     </div>
   );
-});
+}
 
 export default FormField;

@@ -1,11 +1,12 @@
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import Form from "../../components/Form";
-import FormHeader from "../../components/FormHeader";
-import FormField from "../../components/FormField";
-import Button from "../../components/Button";
-import FormLink from "../../components/FormLink";
-import CSRFToken from "../../components/CSRFToken";
+import Form from "../../components/form/Form";
+import FormHeader from "../../components/form/FormHeader";
+import FormField from "../../components/form/FormField";
+import Button from "../../components/general/Button";
+import CSRFToken from "../../components/misc/CSRFToken";
+import FormLink from "../../components/form/FormLink";
+
 import { validateField, validateForm } from "../../utils/validators";
 import { API_URLS, ROUTES } from "../../config/urls";
 import getCookie from "../../utils/getCookie";
@@ -21,7 +22,7 @@ function Register() {
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const fieldRefs = useRef({});
+  const fieldRef = useRef({});
 
   const setFieldError = (field, error) =>
     setErrors((prev) => ({ ...prev, [field]: error }));
@@ -59,7 +60,7 @@ function Register() {
     setErrors(newErrors);
 
     if (firstInvalid) {
-      fieldRefs.current[firstInvalid]?.focus();
+      fieldRef.current[firstInvalid]?.focus();
       return;
     }
 
@@ -104,7 +105,7 @@ function Register() {
         disabled={loading}
       >
         <FormField
-          ref={(el) => (fieldRefs.current.name = el)}
+          ref={(el) => (fieldRef.current.name = el)}
           id="name"
           label="Name: *"
           type="text"
@@ -118,7 +119,7 @@ function Register() {
         />
 
         <FormField
-          ref={(el) => (fieldRefs.current.email = el)}
+          ref={(el) => (fieldRef.current.email = el)}
           id="email"
           label="Email: *"
           type="email"
@@ -132,7 +133,7 @@ function Register() {
         />
 
         <FormField
-          ref={(el) => (fieldRefs.current.password = el)}
+          ref={(el) => (fieldRef.current.password = el)}
           id="password"
           label="Password: *"
           type="password"
@@ -147,7 +148,7 @@ function Register() {
         />
 
         <FormField
-          ref={(el) => (fieldRefs.current.password2 = el)}
+          ref={(el) => (fieldRef.current.password2 = el)}
           id="password2"
           label="Confirm Password: *"
           type="password"

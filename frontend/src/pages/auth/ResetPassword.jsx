@@ -1,10 +1,10 @@
 import { useState, useRef, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import Form from "../../components/Form";
-import FormHeader from "../../components/FormHeader";
-import FormField from "../../components/FormField";
-import Button from "../../components/Button";
-import CSRFToken from "../../components/CSRFToken";
+import Form from "../../components/form/Form";
+import FormHeader from "../../components/form/FormHeader";
+import FormField from "../../components/form/FormField";
+import Button from "../../components/general/Button";
+import CSRFToken from "../../components/misc/CSRFToken";
 import { validateField, validateForm } from "../../utils/validators";
 import { API_URLS, ROUTES } from "../../config/urls";
 import getCookie from "../../utils/getCookie";
@@ -27,31 +27,31 @@ function ResetPassword() {
   const password2Ref = useRef(null);
   const fieldRefs = { password: passwordRef, password2: password2Ref };
 
-  const credentials = useRef({ uid: "", token: "" });
-  const hasCheckedToken = useRef(false);
-  const messageTimer = useRef(null);
-  const redirectTimer = useRef(null);
+  const credentialsRef = useRef({ uid: "", token: "" });
+  const hasCheckedTokenRef = useRef(false);
+  const messageTimerRef = useRef(null);
+  const redirectTimerRef = useRef(null);
 
   useEffect(() => {
     return () => {
-      clearTimeout(messageTimer.current);
-      clearTimeout(redirectTimer.current);
+      clearTimeout(messageTimerRef.current);
+      clearTimeout(redirectTimerRef.current);
     };
   }, []);
 
   useEffect(() => {
-    if (hasCheckedToken.current) return;
-    hasCheckedToken.current = true;
+    if (hasCheckedTokenRef.current) return;
+    hasCheckedTokenRef.current = true;
 
     const uid = searchParams.get("uid") || "";
     const token = searchParams.get("token") || "";
-    credentials.current = { uid, token };
+    credentialsRef.current = { uid, token };
     navigate(ROUTES.RESET_PASSWORD, { replace: true });
 
     const failAndRedirect = (message) => {
       setMessageType("error");
       setFormMessage(`${message} Redirecting...`);
-      redirectTimer.current = setTimeout(() => navigate(ROUTES.LOGIN), 5000);
+      redirectTimerRef.current = setTimeout(() => navigate(ROUTES.LOGIN), 5000);
     };
 
     const checkToken = async () => {
@@ -63,7 +63,7 @@ function ResetPassword() {
       try {
         const response = await fetch(API_URLS.VALIDATE_RESET_TOKEN, {
           method: "POST",
-          credentials: "include",
+          credentialsRef: "include",
           headers: {
             "Content-Type": "application/json",
             "X-CSRFToken": getCookie("csrftoken"),
@@ -92,10 +92,10 @@ function ResetPassword() {
   };
 
   const showError = (message) => {
-    clearTimeout(messageTimer.current);
+    clearTimeout(messageTimerRef.current);
     setMessageType("error");
     setFormMessage(message);
-    messageTimer.current = setTimeout(clearMessage, 5000);
+    messageTimerRef.current = setTimeout(clearMessage, 5000);
   };
 
   const runValidation = (name, value, allValues) => {
@@ -135,7 +135,7 @@ function ResetPassword() {
       return;
     }
 
-    clearTimeout(messageTimer.current);
+    clearTimeout(messageTimerRef.current);
     clearMessage();
     setLoading(true);
 
@@ -144,14 +144,14 @@ function ResetPassword() {
     try {
       const response = await fetch(API_URLS.RESET_PASSWORD, {
         method: "POST",
-        credentials: "include",
+        credentialsRef: "include",
         headers: {
           "Content-Type": "application/json",
           "X-CSRFToken": getCookie("csrftoken"),
         },
         body: JSON.stringify({
-          uid: credentials.current.uid,
-          token: credentials.current.token,
+          uid: credentialsRef.current.uid,
+          token: credentialsRef.current.token,
           password: values.password,
           password2: values.password2,
         }),
@@ -162,7 +162,10 @@ function ResetPassword() {
         setDone(true);
         setMessageType("success");
         setFormMessage("Password changed successfully!");
-        redirectTimer.current = setTimeout(() => navigate(ROUTES.LOGIN), 2000);
+        redirectTimerRef.current = setTimeout(
+          () => navigate(ROUTES.LOGIN),
+          2000
+        );
       } else {
         const data = await response.json();
         showError(data.message);

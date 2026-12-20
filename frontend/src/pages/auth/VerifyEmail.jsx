@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import Form from "../../components/Form";
-import FormHeader from "../../components/FormHeader";
-import Button from "../../components/Button";
-import CSRFToken from "../../components/CSRFToken";
+import { useNavigate, Navigate } from "react-router-dom";
+import Form from "../../components/form/Form";
+import FormHeader from "../../components/form/FormHeader";
+import Button from "../../components/general/Button";
+import CSRFToken from "../../components/misc/CSRFToken";
 import { OTP_LENGTH, validateOtp } from "../../utils/validators";
 import { FOCUS_RING } from "../../config/styles";
 import { API_URLS, ROUTES } from "../../config/urls";
@@ -16,6 +16,9 @@ const MESSAGE_CLEAR_DELAY_MS = 5000;
 
 const emptyOtp = () => Array(OTP_LENGTH).fill("");
 
+const email = sessionStorage.getItem("pendingEmail");
+const token = sessionStorage.getItem("verifyToken");
+
 const formatTime = (totalSeconds) =>
   `${Math.floor(totalSeconds / 60)}:${String(totalSeconds % 60).padStart(
     2,
@@ -24,9 +27,6 @@ const formatTime = (totalSeconds) =>
 
 function VerifyEmail() {
   const navigate = useNavigate();
-
-  const email = sessionStorage.getItem("pendingEmail");
-  const token = sessionStorage.getItem("verifyToken");
 
   const [otp, setOtp] = useState(emptyOtp);
   const [error, setError] = useState("");
@@ -38,19 +38,15 @@ function VerifyEmail() {
   const [expirySeconds, setExpirySeconds] = useState(EXPIRY_SECONDS);
   const [resendSeconds, setResendSeconds] = useState(RESEND_COOLDOWN_SECONDS);
 
-  const inputRefs = useRef([]);
-  const clearTimer = useRef(null);
-  const redirectTimer = useRef(null);
+  const inputRef = useRef([]);
+  const clearTimerRef = useRef(null);
+  const redirectTimerRef = useRef(null);
 
   const busy = verifying || resending || verified || redirectingToChange;
   const otpComplete = otp.every((digit) => digit !== "");
 
   useEffect(() => {
-    if (!email) navigate(ROUTES.REGISTER, { replace: true });
-  }, [email, navigate]);
-
-  useEffect(() => {
-    inputRefs.current[0]?.focus();
+    inputRef.current[0]?.focus();
   }, []);
 
   useEffect(() => {
@@ -67,10 +63,12 @@ function VerifyEmail() {
 
   useEffect(() => {
     return () => {
-      clearTimeout(clearTimer.current);
-      clearTimeout(redirectTimer.current);
+      clearTimeout(clearTimerRef.current);
+      clearTimeout(redirectTimerRef.current);
     };
   }, []);
+
+  if (!email) return <Navigate to={ROUTES.REGISTER} replace />;
 
   const clearMessages = () => {
     setError("");
@@ -78,12 +76,12 @@ function VerifyEmail() {
   };
 
   const scheduleClearMessages = () => {
-    clearTimeout(clearTimer.current);
-    clearTimer.current = setTimeout(clearMessages, MESSAGE_CLEAR_DELAY_MS);
+    clearTimeout(clearTimerRef.current);
+    clearTimerRef.current = setTimeout(clearMessages, MESSAGE_CLEAR_DELAY_MS);
   };
 
   const focusInput = (index) => {
-    setTimeout(() => inputRefs.current[index]?.focus(), 0);
+    setTimeout(() => inputRef.current[index]?.focus(), 0);
   };
 
   const fillFrom = (startIndex, digits) => {
@@ -92,7 +90,7 @@ function VerifyEmail() {
       next[startIndex + i] = digits[i];
     }
     setOtp(next);
-    inputRefs.current[
+    inputRef.current[
       Math.min(startIndex + digits.length, OTP_LENGTH - 1)
     ]?.focus();
   };
@@ -111,7 +109,7 @@ function VerifyEmail() {
     setOtp(next);
 
     if (digits && index < OTP_LENGTH - 1) {
-      inputRefs.current[index + 1]?.focus();
+      inputRef.current[index + 1]?.focus();
     }
   };
 
@@ -121,13 +119,13 @@ function VerifyEmail() {
       const next = [...otp];
       next[index - 1] = "";
       setOtp(next);
-      inputRefs.current[index - 1]?.focus();
+      inputRef.current[index - 1]?.focus();
     } else if (e.key === "ArrowLeft" && index > 0) {
       e.preventDefault();
-      inputRefs.current[index - 1]?.focus();
+      inputRef.current[index - 1]?.focus();
     } else if (e.key === "ArrowRight" && index < OTP_LENGTH - 1) {
       e.preventDefault();
-      inputRefs.current[index + 1]?.focus();
+      inputRef.current[index + 1]?.focus();
     }
   };
 
@@ -164,7 +162,7 @@ function VerifyEmail() {
       if (response.ok) {
         setVerified(true);
         setSuccess("Email verified successfully.");
-        redirectTimer.current = setTimeout(() => {
+        redirectTimerRef.current = setTimeout(() => {
           sessionStorage.clear();
           navigate(ROUTES.LOGIN);
         }, SUCCESS_REDIRECT_DELAY_MS);
@@ -192,7 +190,7 @@ function VerifyEmail() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "X-CSRFToken": getCsrfToken(),
+          "X-CSRFToken": getCookie("csrftoken"),
         },
         mode: "cors",
         body: JSON.stringify({ token }),
@@ -264,8 +262,9 @@ function VerifyEmail() {
           <div className="flex justify-center gap-2">
             {otp.map((digit, index) => (
               <input
+                // eslint-disable-next-line
                 key={index}
-                ref={(el) => (inputRefs.current[index] = el)}
+                ref={(el) => (inputRef.current[index] = el)}
                 type="text"
                 inputMode="numeric"
                 className={`h-11 w-full min-w-0 max-w-12 flex-1 rounded-lg border-2 bg-white p-0 text-center text-lg font-semibold ${

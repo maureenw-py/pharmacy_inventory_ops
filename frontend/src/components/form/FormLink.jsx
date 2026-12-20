@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { FOCUS_RING } from "../config/styles";
+import { FOCUS_RING } from "../../config/styles";
 
 function FormLink({ text, linkText, to, id, className = "" }) {
   return (

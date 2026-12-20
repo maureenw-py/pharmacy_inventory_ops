@@ -1,14 +1,15 @@
 import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import Form from "../../components/Form";
-import FormHeader from "../../components/FormHeader";
-import FormField from "../../components/FormField";
-import FormLink from "../../components/FormLink";
-import Button from "../../components/Button";
-import CSRFToken from "../../components/CSRFToken";
+import Form from "../../components/form/Form";
+import FormHeader from "../../components/form/FormHeader";
+import FormField from "../../components/form/FormField";
+import Button from "../../components/general/Button";
+import CSRFToken from "../../components/misc/CSRFToken";
+import FormLink from "../../components/form/FormLink";
 import { API_URLS, ROUTES } from "../../config/urls";
 import { validateField, validateForm } from "../../utils/validators";
 import getCookie from "../../utils/getCookie";
+import { notify } from "../../components/general/Toast";
 
 const FIELD_ORDER = ["email", "password"];
 const VALIDATION_OPTIONS = { checkLength: false };
@@ -23,11 +24,18 @@ function Login() {
 
   const emailRef = useRef(null);
   const passwordRef = useRef(null);
-  const messageTimer = useRef(null);
+  const messageTimerRef = useRef(null);
   const fieldRefs = { email: emailRef, password: passwordRef };
 
   useEffect(() => {
-    return () => clearTimeout(messageTimer.current);
+    if (sessionStorage.getItem("logoutSuccess")) {
+      sessionStorage.removeItem("logoutSuccess");
+      notify.success("You've been logged out.");
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => clearTimeout(messageTimerRef.current);
   }, []);
 
   const runValidation = (name, value) => {
@@ -64,7 +72,7 @@ function Login() {
       return;
     }
 
-    clearTimeout(messageTimer.current);
+    clearTimeout(messageTimerRef.current);
     setLoading(true);
     clearMessage();
 
@@ -83,7 +91,7 @@ function Login() {
         const results = await response.json();
         localStorage.setItem("access", results.tokens.access);
         localStorage.setItem("refresh", results.tokens.refresh);
-        navigate(ROUTES.MANAGER_HOME);
+        navigate(ROUTES.MANAGER_DASH);
         return;
       }
 
@@ -94,7 +102,7 @@ function Login() {
       setFormMessage("Invalid login attempt. Please try again later.");
     } finally {
       setLoading(false);
-      messageTimer.current = setTimeout(clearMessage, 5000);
+      messageTimerRef.current = setTimeout(clearMessage, 5000);
     }
   };
 

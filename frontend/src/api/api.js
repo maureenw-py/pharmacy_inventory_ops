@@ -4,7 +4,7 @@ import { API_URLS, ROUTES } from "../config/urls";
 let refreshPromise = null;
 let newAccessToken;
 
-const clearAuthAndRedirect = () => {
+export const clearAuthAndRedirect = () => {
   localStorage.removeItem("refresh");
   localStorage.removeItem("access");
   window.location.href = ROUTES.LOGIN;

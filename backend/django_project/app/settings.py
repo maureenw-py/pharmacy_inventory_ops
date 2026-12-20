@@ -205,4 +205,6 @@ USE_TZ = True
 
 FRONTEND_URL = "http://localhost:5173"
 
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"
 

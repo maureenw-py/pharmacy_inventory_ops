@@ -1,4 +1,4 @@
-import bg from "../assets/bg.png";
+import bg from "../../assets/bg.png";
 
 function Form({ onSubmit, children }) {
   return (
