@@ -1,19 +1,18 @@
 import { Routes, Route } from "react-router-dom";
-
-import Login from "./pages/auth/Login";
-import Register from "./pages/auth/Register";
-import VerifyEmail from "./pages/auth/VerifyEmail";
-import ChangeEmail from "./pages/auth/ChangeEmail";
-import ForgotPassword from "./pages/auth/ForgotPassword";
-import ResetPassword from "./pages/auth/ResetPassword";
-import Dashboard from "./pages/manager/Dashboard/Dashboard";
-import Reorder from "./pages/manager/Reorder";
-import Inventory from "./pages/inventory/Inventory";
-import Profile from "./pages/profile/Profile";
+import { lazy, useEffect } from "react";
+const Login = lazy(() => import("./pages/auth/Login"));
+const Register = lazy(() => import("./pages/auth/Register"));
+const VerifyEmail = lazy(() => import("./pages/auth/VerifyEmail"));
+const ChangeEmail = lazy(() => import("./pages/auth/ChangeEmail"));
+const ForgotPassword = lazy(() => import("./pages/auth/ForgotPassword"));
+const ResetPassword = lazy(() => import("./pages/auth/ResetPassword"));
+const Dashboard = lazy(() => import("./pages/manager/Dashboard/Dashboard"));
+const Reorder = lazy(() => import("./pages/manager/Reorder"));
+const Inventory = lazy(() => import("./pages/inventory/Inventory"));
+const Profile = lazy(() => import("./pages/profile/Profile"));
 import AppToaster from "./components/general/Toast";
 
 import { API_URLS, ROUTES } from "./config/urls";
-import { useEffect } from "react";
 
 export default function App() {
   useEffect(() => {

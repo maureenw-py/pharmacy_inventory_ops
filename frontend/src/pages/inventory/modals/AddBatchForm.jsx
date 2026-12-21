@@ -72,7 +72,7 @@ function AddBatchForm({ products, initialProduct, onClose, onSuccess }) {
 
     try {
       const response = await AxiosInstance.post(
-        API_URLS.PLACEHOLDER_FOR_BATCH_CREATE(product.id),
+        API_URLS.BATCH_CREATE(product.id),
         buildBatchPayload(values, tracksExpiry)
       );
       onSuccess?.(response.data);
