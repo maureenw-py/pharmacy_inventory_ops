@@ -163,9 +163,9 @@ REST_FRAMEWORK = {
 }
 
 CORS_ALLOWED_ORIGINS = [
-    o.strip()
+    o
     for o in os.environ.get("CORS_ALLOWED_ORIGINS", "http://localhost:5173").split(",")
-    if o.strip()
+    if o
 ]
 
 CORS_ALLOW_CREDENTIALS = True
