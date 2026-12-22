@@ -222,7 +222,10 @@ LOGGING = {
 TIME_ZONE = "Africa/Lagos"
 USE_TZ = True
 
-FRONTEND_URL = "http://localhost:5173"
+if os.environ.get("FRONTEND_URL"):
+    FRONTEND_URL = os.environ.get("FRONTEND_URL")
+else:
+    FRONTEND_URL = "http://localhost:5173"
 
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"

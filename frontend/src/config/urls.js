@@ -1,4 +1,4 @@
-const BASE = import.meta.env.VITE_BASE_URL;
+const BASE = import.meta.env.VITE_API_URL;
 
 export const API_URLS = {
   //AUTH
