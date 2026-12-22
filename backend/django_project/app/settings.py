@@ -171,9 +171,8 @@ REST_FRAMEWORK = {
 }
 
 CORS_ALLOWED_ORIGINS = [
-    o
-    for o in os.environ.get("CORS_ALLOWED_ORIGINS", "http://localhost:5173").split(",")
-    if o
+    "http://localhost:5173",  
+    "https://pharmacy-inventory-ops.onrender.com"
 ]
 
 CORS_ALLOW_CREDENTIALS = True
@@ -189,7 +188,6 @@ SIMPLE_JWT = {
 }
 
 PASSWORD_RESET_TIMEOUT = 1800
-PASSWORD_RESET_LINK = "http://localhost:8000/api/accounts/reset-password/"
 
 EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 
